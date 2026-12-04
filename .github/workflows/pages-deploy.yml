@@ -1,0 +1,54 @@
+name: Deploy Miner Strike
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Prepare the approved game files
+        shell: bash
+        env:
+          SOURCE_ARCHIVE_URL: ${{ secrets.MINER_SOURCE_ARCHIVE_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$SOURCE_ARCHIVE_URL"
+
+          staging_dir="$(mktemp -d)"
+          curl --fail --silent --show-error --proto '=https' \
+            --output "$staging_dir/source.zip" "$SOURCE_ARCHIVE_URL"
+          unzip -qq "$staging_dir/source.zip" -d "$staging_dir/source"
+
+          source_roots=("$staging_dir"/source/*/)
+          test "${#source_roots[@]}" -eq 1
+          source_root="${source_roots[0]}"
+
+          mkdir site
+          cp "$source_root/index.html" "$source_root/main.js" "$source_root/styles.css" site/
+          cp -R "$source_root/assets" site/assets
+
+      - name: Upload the Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
