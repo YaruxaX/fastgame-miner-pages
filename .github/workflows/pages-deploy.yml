@@ -20,7 +20,7 @@ jobs:
       - name: Check out the compiled Shakhter release
         uses: actions/checkout@v4
         with:
-          ref: af836bf27690bd5cccb9e90897434dc5df5426eb
+          ref: c6754f632ef27420b25e2fe175e21d21c781543d
           persist-credentials: false
           path: release
 
