@@ -1,7 +1,11 @@
-name: Deploy Miner Strike
+name: Deploy Miner Strike and Shakhter
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pages-deploy.yml
 
 concurrency:
   group: github-pages
@@ -10,9 +14,18 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions: {}
+    permissions:
+      contents: read
     steps:
+      - name: Check out the compiled Shakhter release
+        uses: actions/checkout@v4
+        with:
+          ref: af836bf27690bd5cccb9e90897434dc5df5426eb
+          persist-credentials: false
+          path: release
+
       - name: Prepare the approved game files
+        if: github.event_name == 'workflow_dispatch'
         shell: bash
         env:
           SOURCE_ARCHIVE_URL: ${{ secrets.MINER_SOURCE_ARCHIVE_URL }}
@@ -32,6 +45,56 @@ jobs:
           mkdir site
           cp "$source_root/index.html" "$source_root/main.js" "$source_root/styles.css" site/
           cp -R "$source_root/assets" site/assets
+
+      - name: Preserve and verify the current Miner Strike site
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p site/assets
+          while read -r digest file; do
+            curl --fail --silent --show-error --retry 3 --max-time 45 \
+              "https://yaruxax.github.io/fastgame-miner-pages/$file" -o "site/$file"
+            if [[ "$(git hash-object "site/$file")" != "$digest" ]]; then
+              echo "Refusing to replace changed file: $file" >&2
+              exit 1
+            fi
+          done <<'FILES'
+          8e2414a11a7309d58718f49fedf33bec526dc6cc  assets/bg_mobile_idle.jpeg
+          5c18f792080a924f8cece5976aaa6b2424b154d8  assets/chip_blue.png
+          dd33971389789d6123b60ab9ccb1234c9001c310  assets/chip_blue_test.png
+          3dc5e8327790b403f16040dcb81b06b8e54de652  assets/chip_bronze.png
+          7b9c34a5bd4a9f62de1d4e05d2728ad5be5e28d4  assets/chip_dark.png
+          73b875b9ad48c71020e63edab1e7a62cd120a3c4  assets/chip_gold_bright.png
+          7ec66b76d5777ff4f2e802ae0f11a41d21a48186  assets/chip_green.png
+          7eb0e70eefbc35b718dbc87d426f5492d877f3ce  assets/chip_purple.png
+          e77fd9e39c5ceecc41a6bee8a753490a381af18f  assets/chip_red_gold.png
+          6da79d2e6a4976abe8d661796b9da120a1926827  assets/chip_red_gold_test2.png
+          b871abe4caa37861f846cdbc7913bd46a8e60f3b  assets/chip_red_gold_test3.png
+          d184826ba8742424245da9f17fd5e72fc81ef7d6  assets/chip_red_gold_test4.png
+          8f8008b7f28d82ff91283a4534e4c4d447571321  assets/chip_red_gold_test4_on_green.png
+          d184826ba8742424245da9f17fd5e72fc81ef7d6  assets/chip_red_gold_test5.png
+          5bdf92ceb697156ee309f111c12b85fb83a18027  assets/chip_red_gold_test6.png
+          46875ee6924641f8a01439c3cc9cf6d9a6c284c3  assets/chip_rose.png
+          5c43e9042a182cc773059b6433236d5f80f5e790  assets/chip_steel.png
+          eb5ccc1742ea1e524e937acf89d816119b03d426  assets/chip_steel_test2.png
+          e4f363a842e36fb99cbd6d1fac26f28832426e45  assets/miner_backswing_trimmed.png
+          f4e9b59c271a524cc67f9bfbba6bbc6d430d836b  assets/miner_idle_cutout_v1.png
+          eb6bb072df42e3415a22bda13fdf0431fb9a5984  assets/miner_impact_trimmed.png
+          cbfd94d20dfc509eb84db4b7e3c9ef3faa8477cf  assets/rock_intact_cutout.png
+          c408dd27a4d45a64fd74d0fcf27ee8074ebc86ef  assets/rock_lose_cutout.png
+          96ed0b232ca1d16aab115f6ebeeb1660a144ba22  assets/rock_win_cutout.png
+          fec85e1d5e77a637886118acf54745c42d2142ae  index.html
+          db43f2f8db58fa95f932731d596183b63c06330d  main.js
+          68f9a77b312f079e8a0021bc8a1ca09ef566993a  styles.css
+          FILES
+
+      - name: Add the Shakhter demo under its own URL
+        run: |
+          set -eu
+          test -s release/shakhter/index.html
+          test -s site/index.html
+          cp -R release/shakhter site/shakhter
 
       - name: Upload the Pages artifact
         uses: actions/upload-pages-artifact@v4
