@@ -1,4 +1,4 @@
-name: Deploy Miner Strike and Shakhter
+name: Deploy Miner Strike, Shakhter and Vysotka
 
 on:
   workflow_dispatch:
@@ -95,6 +95,22 @@ jobs:
           test -s release/shakhter/index.html
           test -s site/index.html
           cp -R release/shakhter site/shakhter
+
+      - name: Check out the compiled Vysotka release
+        uses: actions/checkout@v4
+        with:
+          ref: b67aa805c814124a36d430a214950081c2f628c8
+          persist-credentials: false
+          path: tower-release
+
+      - name: Add the Vysotka demo under its own URL
+        run: |
+          set -eu
+          test ! -e site/vysotka
+          test -s tower-release/vysotka/index.html
+          test -s tower-release/vysotka/assets/city.4f6683fafd9c.webp
+          test -s tower-release/vysotka/assets/floors.11aeac39dc67.webp
+          cp -R tower-release/vysotka site/vysotka
 
       - name: Upload the Pages artifact
         uses: actions/upload-pages-artifact@v4
