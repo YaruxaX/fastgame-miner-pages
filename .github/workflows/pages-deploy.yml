@@ -1,4 +1,4 @@
-name: Deploy Miner Strike, Shakhter, Vysotka and Penalty
+name: Deploy games and Liga Games Studio
 
 on:
   workflow_dispatch:
@@ -132,6 +132,35 @@ jobs:
             test -s "$sheet"
           done
           cp -R penalty ../site/penalty
+
+      - name: Check out the compiled Liga Games Studio showcase
+        uses: actions/checkout@v4
+        with:
+          ref: 0ee378d80f7e38628f5920b29abe6fc098c34d32
+          persist-credentials: false
+          path: studio-release
+
+      - name: Verify the showcase and preserve all existing game routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e site/studio
+          for page in index.html shakhter/index.html vysotka/index.html penalty/index.html; do
+            test -s "site/$page"
+          done
+          (
+            cd studio-release/studio
+            sha256sum -c - <<'SHA256'
+          c083413af3daaddc7833b5b00692dfde85609a7e80b1844a5d5de86e48c18e83  index.html
+          41494be2208cc8f9eeda6fb2476802cddbc49f52951938129aff849ecb37c007  tower/index.html
+          686ee398802bf0cbaf6103aed65898ec8b9a7ee0cef84b9aad40467acc09c12b  dice/index.html
+          41494be2208cc8f9eeda6fb2476802cddbc49f52951938129aff849ecb37c007  tower/versions/1.0.0/index.html
+          686ee398802bf0cbaf6103aed65898ec8b9a7ee0cef84b9aad40467acc09c12b  dice/versions/1.0.0/index.html
+          475d0bb4cc12e54ba1aa4d03d1e73e20f87100ff94e89a933009cf2e234931d0  catalog.json
+          SHA256
+          )
+          mkdir site/studio
+          cp -R studio-release/studio/{index.html,catalog.json,tower,dice} site/studio/
 
       - name: Upload the Pages artifact
         uses: actions/upload-pages-artifact@v4
