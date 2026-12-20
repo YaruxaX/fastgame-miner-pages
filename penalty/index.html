@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Пенальти · Быстрые игры · Демо</title>
+<meta name="theme-color" content="#071d3f"><link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+ <main id="game" aria-label="Пенальти. Игра на виртуальные рубли">
+  <canvas id="screen" aria-hidden="true"></canvas>
+  <div id="loading" role="status">Выходим на поле…</div>
+  <div id="status" class="sr" role="status" aria-live="polite"></div>
+  <span class="sr" id="time" role="timer"></span>
+  <div id="targets"></div>
+  <dialog id="modal" aria-labelledby="heading">
+   <header><h2 id="heading"></h2><button id="dismiss" aria-label="Закрыть">×</button></header>
+   <section id="inside"></section>
+  </dialog>
+ </main>
+ <script src="rules.js"></script><script src="frames.js"></script><script src="scene.js"></script><script src="hud.js"></script><script src="sound.js"></script><script src="game.js"></script>
+</body></html>
