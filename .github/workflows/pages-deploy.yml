@@ -1,4 +1,4 @@
-name: Deploy Miner Strike, Shakhter and Vysotka
+name: Deploy Miner Strike, Shakhter, Vysotka and Penalty
 
 on:
   workflow_dispatch:
@@ -111,6 +111,27 @@ jobs:
           test -s tower-release/vysotka/assets/city.4f6683fafd9c.webp
           test -s tower-release/vysotka/assets/floors.11aeac39dc67.webp
           cp -R tower-release/vysotka site/vysotka
+
+      - name: Check out the compiled Penalty V2 release
+        uses: actions/checkout@v4
+        with:
+          ref: 6baf3f3d34b40a63c15be4cbba44482cfda6a775
+          persist-credentials: false
+          path: penalty-release
+
+      - name: Verify and publish the Penalty demo at /penalty/
+        run: |
+          set -euo pipefail
+          test ! -e site/penalty
+          cd penalty-release
+          test -s penalty/index.html
+          test -s penalty/frames.js
+          test -s penalty/game.js
+          test -s penalty/assets/stadium.webp
+          for sheet in penalty/assets/p{0..10}.webp; do
+            test -s "$sheet"
+          done
+          cp -R penalty ../site/penalty
 
       - name: Upload the Pages artifact
         uses: actions/upload-pages-artifact@v4
