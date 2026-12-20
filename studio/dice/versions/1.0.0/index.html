@@ -1,0 +1,1537 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Чётная сумма · Демо · Лига Ставок</title>
+<meta name="theme-color" content="#09131e">
+<link rel="icon" href="data:,">
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--text:#fff;--faint:#a5b6c8;--green:#00c94c;--take:#ffcd1b;--amount-top:#be8a6c;--amount-bottom:#584856;--amount-text:#f5ecd6;--gold:#ffda76;--line:#ffffff1a;--inset:clamp(12px,3.8vw,20px);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+html,body{height:100%;margin:0;overscroll-behavior:none;overflow:hidden}
+body{background:#07101b;color:white;display:grid;place-items:center;user-select:none;-webkit-user-select:none}
+body:before{content:"";position:fixed;inset:-40px;background:linear-gradient(#01142398,#050813bb),radial-gradient(ellipse at 50% 50%,#469db1,#162b43 56%,#0e131b 96%);filter:blur(24px) brightness(.53);pointer-events:none}
+button,input{font:inherit;color:inherit}button{background:none;border:none;cursor:pointer;padding:0;display:inline-flex;justify-content:center;align-items:center;font-weight:700;touch-action:manipulation;transition:transform .1s,filter .14s}button:enabled:active{transform:scale(.94);filter:brightness(.85)}
+button:disabled{cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid #ffdb74;outline-offset:2px}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#app{isolation:isolate;position:relative;width:min(100vw,clamp(402px,54dvh,484px));height:100vh;height:min(100dvh,980px);display:flex;flex-direction:column;background:#101a25;overflow:hidden;container-type:inline-size;box-shadow:0 12px 90px #000b}
+.stage{position:relative;flex:1;min-height:0;background:#132734}
+#world{position:absolute;inset:0;pointer-events:none}
+canvas{display:block;width:100%;height:100%}
+.shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#040c17de 0,#06132360 19%,transparent 40%,transparent 81%,#07111d38 90%,#07111dbf 100%)}
+header{height:calc(59px + env(safe-area-inset-top));padding:env(safe-area-inset-top) var(--inset) 0;display:flex;align-items:center;justify-content:space-between;position:relative}
+.icon{width:39px;height:39px;border-radius:50%;background:#102030b8;backdrop-filter:blur(7px);border:1px solid #ffffff36;box-shadow:0 2px 6px #0003,inset 0 1px 2px #ffffff12}
+h1{font-family:"Arial Black","Arial",sans-serif;font-weight:1000;font-size:clamp(25px,7.6cqw,34px);line-height:1;margin:0;color:#ffda70;letter-spacing:.025em;transform:skew(-6deg);display:flex;align-items:center;gap:12px}
+h1 span{display:block;background:linear-gradient(#fff7c0 15%,#ffde72 40%,#ffc13a 61%,#ff9827 98%);color:transparent;background-clip:text;-webkit-background-clip:text;-webkit-text-stroke:.6px #ffe296;filter:drop-shadow(0 2px 0 #86410c) drop-shadow(0 2px 2px #171106)}
+h1:before,h1:after{content:"";width:7px;height:7px;transform:rotate(45deg);background:linear-gradient(130deg,#fff3b7,#ffac27);box-shadow:0 1px 3px #f80}
+.summary{position:relative;display:grid;grid-template-columns:1fr .75fr 1fr;border:1px solid #ffffff29;background:linear-gradient(100deg,#101d2cee,#152738c9,#0d1d2dcc);backdrop-filter:blur(10px);box-shadow:inset 0 1px #ffffff0f,0 3px 12px #02091129;border-radius:23px;margin:0 var(--inset);padding:0 5cqw;height:66px;align-items:center}
+.summary>div{display:flex;flex-direction:column;justify-content:center;gap:3px}
+.summary>div:last-child{align-items:flex-end}
+.summary small{font-weight:600;line-height:16px;font-size:clamp(12px,3.22cqw,14px);color:#e2ebf5;white-space:nowrap;letter-spacing:-.02em}
+strong{font-variant-numeric:tabular-nums}
+.summary strong{font-size:clamp(22px,6.1cqw,28px);line-height:1.13;font-weight:800;letter-spacing:-.035em}
+#rate{color:var(--gold)}
+#roll{align-items:center;gap:4px}#roll small{font-size:12px;line-height:14px}
+.dice{display:flex;gap:6px;perspective:250px}
+.dice i{width:29px;height:29px;background:#1a2934c4;border:2.4px solid #fff;display:grid;padding:3px;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);border-radius:7px;place-items:center;box-shadow:0 2px 3px #020d1550}
+.dice b{width:4.3px;height:4.3px;background:#fff;border-radius:100%}
+.rolling i{animation:tumble .075s linear infinite}.rolling i+i{animation-direction:reverse}
+.shown i{animation:bounce .18s ease-out}
+@keyframes tumble{to{transform:rotateX(180deg) rotateY(90deg) rotateZ(180deg)}}
+@keyframes bounce{0%{transform:scale(1.25) rotate(-8deg)}50%{transform:scale(.93)}}
+#outcome{position:absolute;opacity:0;bottom:2.5%;left:50%;width:max-content;max-width:95%;transform:translate(-50%,10px);pointer-events:none;text-align:center;transition:.18s;background:linear-gradient(95deg,#071421f2,#14283bf7,#071421f2);padding:9px 23px;border:1px solid #a3daff48;border-radius:18px;box-shadow:0 5px 25px #0006;white-space:nowrap}
+#outcome.visible{opacity:1;transform:translate(-50%,0)}
+#outcome b{font-size:clamp(18px,5.4cqw,25px);display:block;letter-spacing:-.02em}
+#outcome.win{border-color:#46f69e99;background:linear-gradient(95deg,#04241ff0,#064437f7,#04241ff0)}
+#outcome.win b{color:#4bff9e}#outcome.partial b{color:var(--gold)}
+#outcome small{font-size:14px;font-weight:600;color:#f8eaca;margin-top:3px;display:block}
+.deck{flex:none;padding:14px var(--inset) calc(16px + env(safe-area-inset-bottom));background:linear-gradient(#182b3b,#101c2a 52%,#0d1622);position:relative;box-shadow:0 -4px 23px #060e1759,inset 0 1px #ffffff21;border-radius:24px 24px 0 0;margin-top:-10px}
+.powerTitle,.walletLine,.funds,.force{display:flex;align-items:center;justify-content:space-between}
+.powerTitle{height:31px;gap:4px}
+.force{font-size:clamp(16px,4.6cqw,20px);letter-spacing:-.026em;font-weight:750;white-space:nowrap}
+.tiny{color:#aec1cf;width:29px;height:32px}.tiny svg,.walletLine svg{width:18px;height:18px}
+.payPreview{font-size:clamp(12px,3.5cqw,15px);color:#bed0e0;white-space:nowrap;display:flex;gap:6px;align-items:baseline}
+.payPreview b{font-size:clamp(14px,4.1cqw,18px);letter-spacing:-.02em;color:var(--gold)}
+#power{touch-action:none;margin:9px 0 12px;position:relative;border-radius:14px;-webkit-touch-callout:none}
+#marks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:57px;isolation:isolate}
+.mark{min-width:0;display:flex;flex-direction:column;gap:4px;justify-content:center;align-items:center;position:relative;transition:background .1s,color .1s,transform .12s;background:#0b1521;color:#92a5ba;box-shadow:inset 1px 0 #ffffff0e}
+.mark:first-child{border-radius:12px 0 0 12px}.mark:last-child{border-radius:0 12px 12px 0}
+.mark b{font-size:clamp(16px,4.8cqw,21px);line-height:1.05;font-weight:800;letter-spacing:-.04em}
+.mark small{font-size:clamp(12px,3.15cqw,14px);font-family:"Arial Narrow",Arial,sans-serif;font-stretch:condensed;letter-spacing:-.04em;transform:scaleX(.93);font-weight:700;line-height:15px;white-space:nowrap}
+.mark.active{color:#e5fff2;background:linear-gradient(#105040,#0d4036);box-shadow:inset 1px 0 #ffffff12,inset 0 1px #3aff8a35,inset 0 -1px #3aff8a35}
+.mark.active small{color:#78ffb6}
+.mark.chosen{color:#38240c;border-radius:10px;background:linear-gradient(#ffe69a,#ffc440 72%,#fcac20);box-shadow:inset 0 1px 1px #fffada,0 2px 0 #a96008,0 0 12px #ffbc2929;transform:scale(1.04);z-index:2}
+.mark.chosen small{color:#3f2a0a}
+.mark.landed{outline:2px solid white;outline-offset:-2px;z-index:4}
+.mark.landed:after{position:absolute;top:-6px;content:"";border-top:7px solid #fff;border-left:5px solid transparent;border-right:5px solid transparent;filter:drop-shadow(0 2px 2px #15273a)}
+.walletLine{border-top:1px solid var(--line);height:46px;color:#c3d0dd}
+.funds{gap:7px;justify-content:flex-start}.funds svg{width:19px;height:19px;color:#c7d7e5}
+#cash{font-size:18px;font-weight:750;letter-spacing:-.02em;color:white}.funds em{font-size:11px;font-weight:800;font-style:normal;color:#93e5ff;letter-spacing:.05em;padding:3px 6px;border-radius:6px;background:#2783a444}
+#historyButton{gap:6px;min-height:42px;font-size:14px;font-weight:600}
+#presets{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+#presets button,.menuOpt,.sheetBtn{background:#ffffff0b;border-radius:14px;height:38px;border:1px solid #ffffff20;font-size:15px;color:#ebf1f8}
+#presets button.on{background:#ffcf651c;color:#ffe09b;border-color:#ffc3669e;box-shadow:inset 0 0 8px #ffa9270c}
+.actions{display:grid;grid-template-columns:1.12fr 1fr;gap:10px;margin-top:12px;height:58px}
+.adjust{display:grid;grid-template-columns:22% 1fr 22%;background:#060d1799;border:1px solid #ffffff29;border-radius:19px;padding:5px;gap:3px;align-items:stretch}
+.adjust button{border-radius:15px;background:linear-gradient(#c3b9b1,#776e6e);font-size:23px;font-weight:700;box-shadow:0 2px 3px #0004,inset 0 1px #ffffff4d;text-shadow:0 1px 3px #25171244}
+#amount{background:linear-gradient(var(--amount-top),var(--amount-bottom));font-size:clamp(15px,4.48cqw,20px);color:var(--amount-text);letter-spacing:-.03em;white-space:nowrap;min-width:0}
+#amount.long{font-size:clamp(12px,3.5cqw,16px)}
+#bet,.confirm{background:var(--green);color:white;border-radius:17px;font-size:clamp(18px,5.2cqw,23px);font-weight:850;box-shadow:0 3px 0 #007a33,0 4px 15px #00b44029,inset 0 1px 0 #47f380;letter-spacing:.015em;text-shadow:0 1px 2px #00873f66}
+#bet:disabled{filter:saturate(.6) brightness(.8)}#bet.refill{font-size:16px}
+#notice{position:absolute;bottom:100px;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;font-size:14px;padding:10px 14px;background:#2c4156;border-radius:15px;opacity:0;transition:.18s;pointer-events:none;box-shadow:0 5px 12px #0005}#notice.show{opacity:1}
+dialog{background:linear-gradient(160deg,#203548,#101b28 55%);color:white;border:1px solid #ffffff26;border-radius:24px;width:min(94vw,420px);position:fixed;margin:auto;padding:17px 18px;box-shadow:0 14px 80px #02070caa;max-height:88dvh;overscroll-behavior:contain}
+dialog::backdrop{background:#020a14a6;backdrop-filter:blur(5px)}
+dialog[open]{animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(12px);opacity:0}}
+.modalHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+#dismiss{width:34px;height:34px}
+h2{font-size:22px;margin:0}#content{font-size:16px;line-height:1.42}
+#content p{color:#c6d6e5;margin:12px 0}
+#content p b{color:white}
+.menuOpt,.sheetBtn,.confirm{margin-top:9px;width:100%;height:48px;display:flex;gap:12px;font-size:16px;justify-content:space-between;padding:0 14px}
+.sheetBtn,.confirm{justify-content:center}
+.menuOpt span{color:var(--gold)}
+#content .minor{font-size:14px;color:#aabed2}
+table{width:100%;border-spacing:0;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{font-size:14px;text-align:right;padding:6px 2px;border-bottom:1px solid #ffffff12}
+th{font-size:13px;font-weight:500;color:#bdc9dc}th:first-child,td:first-child{text-align:left}
+tr.hot td{color:#60f2a5}tr.focus td{color:var(--gold);font-weight:800}
+.entry{display:flex;align-items:center;justify-content:space-between;font-size:15px;padding:11px 0;border-bottom:1px solid var(--line);gap:6px}
+.entry div:last-child{text-align:right}.entry small{display:block;color:#a9bdd3;font-size:12px;margin-top:2px}
+.entry .plus{color:#62f5a3}.entry .minus{color:#ffbc99}
+input{display:block;width:100%;border-radius:15px;border:1px solid #ffffff45;padding:12px 15px;background:#071420;font-variant-numeric:tabular-nums;font-weight:bold;font-size:24px;user-select:text;-webkit-user-select:text}
+#bad{color:#ffbd93;font-size:14px}
+@media(min-width:560px) and (min-height:740px){#app{height:min(98dvh,950px);border-radius:27px;outline:1px solid #b9dfff20}}
+@media(max-height:780px){
+ header{height:calc(50px + env(safe-area-inset-top))}.summary{height:57px}.summary strong{font-size:21px}.dice i{width:26px;height:26px;padding:2px}
+ .deck{padding-top:10px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}#power{margin:6px 0 10px}#marks{height:50px}.walletLine{height:40px}#presets button{height:34px}.actions{height:53px;margin-top:9px}
+}
+@media(max-height:680px){
+ header{height:calc(45px + env(safe-area-inset-top))}.icon{width:34px;height:34px}.summary{height:53px}.summary small{font-size:12px}
+ .deck{padding-top:6px}.powerTitle{height:28px}.actions{height:48px;margin-top:8px}.walletLine{height:36px}#power{margin-bottom:8px}#marks{height:45px}.mark{gap:2px}
+}
+@media(max-width:355px){.payPreview{gap:2px}.tiny{width:22px}.mark small{transform:scaleX(.82)}.force{font-size:15px}.summary{padding:0 11px}.actions{gap:5px}.adjust{padding:4px}.deck{padding-left:9px;padding-right:9px}#historyButton{font-size:13px}}
+@media(max-height:540px){body{overflow:auto;display:block}#app{margin:auto;height:615px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#presets button:disabled,.adjust button:disabled{opacity:.52}
+#bet:disabled{font-size:17px}
+#presets:has(button:nth-child(5)) button{font-size:clamp(12px,3.3cqw,14px)}
+.payPreview.long{font-size:12px;gap:4px}.payPreview.long b{font-size:13px}
+@media(max-width:365px){.payPreview.long{flex-direction:column;gap:0;align-items:end}}
+
+[hidden]{display:none!important}
+#app{--level:#ffd76c}
+#power{touch-action:auto}
+#level{white-space:nowrap}
+#level span{font-size:.68em;color:#bccbd6;font-weight:650}
+.pairs,.pair{display:flex;align-items:center}
+.pairs{gap:clamp(6px,2.4cqw,14px)}
+.pair{gap:2px}
+.pair i{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center;width:clamp(14px,4.2cqw,19px);aspect-ratio:1;border-radius:4px;padding:1.8px;background:linear-gradient(#ff9879,#f56950);box-shadow:inset 0 1px 1px #ffdcca,0 1px 1px #100a21a8}
+.pair b{background:#452026;border-radius:50%;width:clamp(2px,.73cqw,3.3px);height:clamp(2px,.73cqw,3.3px)}
+.risk{color:#ffb69f;font-size:clamp(14px,4cqw,17px);font-variant-numeric:tabular-nums}
+.force{font-size:clamp(14px,4.15cqw,18px)}
+.mark b{font-size:clamp(16px,4.6cqw,23px);letter-spacing:-.025em}
+.mark small{font:650 clamp(11px,3.15cqw,14px)/1.12 Inter,Arial,sans-serif;letter-spacing:0;transform:none}
+.mark.landed{outline:1px solid #fff8;color:white;background:#253a4e}
+.mark.fail{color:#ffb190;background:#582d32;border-radius:9px}
+#roll.danger i{background:#b7382e}
+#roll.danger small{color:#ffac8a}
+#totals{display:flex;align-items:center;justify-content:space-between;gap:4px;border-radius:13px;background:#08152088;border:1px solid #a5b6c828;padding:0 12px;min-height:38px;color:#b6cadb;font-size:clamp(13px,3.55cqw,16px)}
+#totals b{color:white;font-size:1.07em;font-weight:750;white-space:nowrap}
+#totals #net{color:#70f5af}
+#take,#bet{flex-direction:column;gap:2px;min-width:0}
+#take{border-radius:17px;font-size:clamp(17px,4.8cqw,22px);font-weight:850;}
+#bet small,#take small{font-weight:700;font-size:clamp(13px,3.85cqw,17px);line-height:1.03;letter-spacing:0}
+#bet.big{font-size:clamp(16px,4.5cqw,21px)}
+#take{color:#432b09;text-shadow:0 1px #fff18e;background:var(--take);box-shadow:0 3px #a56212,inset 0 1px #fff9cd,0 4px 15px #e7931626}
+#take:disabled{filter:saturate(.55) brightness(.76)}
+#outcome{bottom:4.5%;min-width:57%;box-shadow:0 5px 20px #0d14266b}
+#outcome.loss{background:linear-gradient(115deg,#442127fb,#381b23f7);border-color:#ff907c99}
+#outcome.loss b{color:#ffaf90}
+#outcome small{font-size:clamp(12px,3.4cqw,15px)}
+#historyButton:disabled,.tiny:disabled,#openMenu:disabled{opacity:.45}
+#content .rolls{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0}
+.rolls span{background:#091522;padding:3px 6px;border-radius:7px;font-size:13px}
+.rolls span:last-child.lost{color:#ff9f90}
+details summary{cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+.entry{font-variant-numeric:tabular-nums}
+@media(max-height:780px){#totals{min-height:34px}}
+@media(max-width:355px){.force{font-size:13px}.pairs{gap:5px}#take small{font-size:12px}.risk{font-size:13px}#totals{padding:0 6px;font-size:12px}}
+@media(max-height:610px){body{overflow:auto;display:block}#app{margin:auto;height:615px}}
+/* Action cues only run on transitions, never while the player is deciding. */
+@media(prefers-reduced-motion:no-preference){
+ .rolling .dice i{animation:throwOff .27s ease-out both}
+ .rolling .dice i+i{animation-delay:.03s}
+ @keyframes throwOff{from{opacity:1}to{transform:translateY(12px) scale(.48) rotate(100deg);opacity:.13}}
+ #app[data-cue=land] #rate,#app[data-cue=land] #level,#app[data-cue=finish] #cash{animation:popValue .48s ease-out both}
+ #app[data-cue=land] .chosen{animation:stepIn .38s ease-out}
+ #app[data-cue=land] #take small{animation:popValue .37s .1s ease-out both}
+ #app[data-cue=break] .fail{animation:jolt .29s ease-out}
+ #app[data-cue=break] #outcome{animation:reveal .32s .37s both}
+ #app[data-cue=finish] #outcome{animation:reveal .41s .32s both}
+ @keyframes popValue{0%{transform:scale(.83);opacity:.62}38%{transform:scale(1.13);filter:brightness(1.35)}68%{transform:scale(.98)}100%{transform:none}}
+ @keyframes stepIn{0%{transform:translateY(4px) scale(.93)}40%{transform:translateY(-4px) scale(1.08)}}
+ @keyframes reveal{0%{transform:translate(-50%,15px) scale(.8);opacity:0}78%{transform:translate(-50%,-2px) scale(1.04);opacity:1}100%{transform:translate(-50%,0) scale(1);opacity:1}}
+ @keyframes jolt{25%{transform:translateX(-4px)}48%{transform:translateX(4px)}72%{transform:translateX(-2px)}}
+}
+
+h1{text-transform:uppercase;max-width:calc(100% - 94px)}
+h1 span{white-space:nowrap;min-width:0}
+h1:before,h1:after{flex-shrink:0}
+#outcome{max-width:96%;padding-inline:10px}
+#outcome b{overflow-wrap:anywhere;white-space:normal}
+#outcome small{white-space:normal}
+#menuDirector{border-color:#86b6cf68;background:#2b5d7c52}
+#content .rolls span small{color:#90a4bb}
+@media(max-width:369px){
+ #historyButton{gap:3px}
+ #cash{font-size:15px}
+ .funds{gap:4px}
+ .funds em{font-size:10px}
+}
+
+body:before{background:radial-gradient(ellipse at 50% 45%,#267766,#091820 72%)}
+.stage{background:#094442}
+#marks{grid-template-columns:repeat(6,minmax(0,1fr))}
+.mark{color:#eff4fb;background:#102131;border-top:1px solid #ffffff06}
+.mark b{font-size:clamp(18px,5.5cqw,26px)}
+.risk{color:#84e6ba;font-weight:700;letter-spacing:-.02em}
+#level{min-width:1.5em;text-align:right}
+#outcome{bottom:6%}
+#powerTitle{font-size:clamp(15px,4.3cqw,18px)}
+@media(max-height:690px){#outcome{padding:6px 12px;bottom:5%}#outcome small{font-size:12px}}
+
+/* Preview keeps the same canvas size and camera as a normal round. */
+#app.dir-mode > .deck,
+#app.dir-mode > #notice,
+#app.dir-clean .stage > :not(#world) {visibility:hidden}
+#app.dir-mode .stage #panel *,
+#app.dir-mode .stage #outcome {transition:none;animation:none}
+#director[hidden]{display:none}
+#director {
+  position:absolute;z-index:20;inset:auto 0 0;display:flex;flex-direction:column;
+  justify-content:space-evenly;gap:4px;padding:10px var(--inset,14px) calc(13px + env(safe-area-inset-bottom));
+  background:linear-gradient(160deg,#1a3042,#0e1b2a 65%);color:#f7fafc;
+  border:solid #bce1f826;border-width:1px 0 0;border-radius:24px 24px 0 0;
+  box-shadow:0 -6px 20px #0003;container-type:inline-size;overflow:auto;
+  font-variant-numeric:tabular-nums;
+}
+#director svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none;flex-shrink:0}
+#director button, #director select {
+  color:inherit;background:#ffffff09;border:1px solid #d1e9ff22;font:inherit;font-size:15px;
+  font-weight:670;cursor:pointer;border-radius:14px;touch-action:manipulation;
+}
+#director :is(button,select,input):focus-visible{outline:2px solid #ffd76c;outline-offset:1px}
+#director button{display:grid;place-items:center;padding:0;min-height:40px;min-width:40px}
+#director button:active{background-color:#ffffff1b}
+#director select{appearance:none;-webkit-appearance:none;min-width:0}
+#director select option{color:#fff;background:#172638}
+#director .dir-heading{display:flex;align-items:center;gap:6px}
+#director .dir-heading button{border-radius:50%}
+#director .dir-heading-icon{display:grid;place-items:center;color:#66eea8;margin-right:4px}
+#director .dir-heading-icon svg{width:26px;height:26px}
+#director .dir-caption{flex:1;display:flex;flex-direction:column;gap:2px}
+#director .dir-caption b{font-size:18px;font-weight:750;letter-spacing:-.02em}
+#director .dir-caption span{font-size:12px;color:#b5c7d7;font-weight:550}
+#director #dir-close{margin-left:4px}
+#director #dir-audio[aria-pressed="true"], #director #dir-hide[aria-pressed="true"]{color:#68f5ac;border-color:#68f5ac50;background:#40d79313}
+#director .dir-select{display:flex;align-items:center;position:relative}
+#director #dir-clip{flex:1;width:100%;height:43px;padding:0 36px 0 14px;background:#08141fc9;font-size:16px}
+#director .dir-select svg{position:absolute;right:12px;width:17px;pointer-events:none}
+#director #dir-seek{
+  display:block;padding:0;margin:0;width:100%;border:0;height:30px;background:none;
+  appearance:none;-webkit-appearance:none;touch-action:none;cursor:pointer;
+}
+#director #dir-seek::-webkit-slider-runnable-track{height:5px;border-radius:12px;background:linear-gradient(to right,#4ae899 var(--progress),#354a5a var(--progress))}
+#director #dir-seek::-webkit-slider-thumb{width:17px;height:17px;margin-top:-6px;appearance:none;-webkit-appearance:none;border-radius:50%;background:#f3fff9;box-shadow:0 1px 8px #060e19aa}
+#director #dir-seek::-moz-range-track{height:5px;border-radius:12px;background:#354a5a}
+#director #dir-seek::-moz-range-progress{height:5px;border-radius:12px;background:#4ae899}
+#director #dir-seek::-moz-range-thumb{width:17px;height:17px;background:#f3fff9;border:0;border-radius:50%}
+#director .dir-scale{display:flex;align-items:center;justify-content:space-between;color:#b4c8dc;font-size:13px;font-weight:600}
+#director #dir-time{color:#6aeeaa}
+#director .dir-buttons{display:grid;align-items:center;grid-template-columns:1fr .9fr 1fr .9fr 1fr;gap:clamp(3px,1.5cqw,8px)}
+#director .dir-buttons button{height:44px}
+#director #dir-speed{height:44px;text-align:center;text-align-last:center;padding:0;font-size:clamp(13px,4cqw,16px);font-weight:750}
+#director #dir-play{color:#072416;background:linear-gradient(#69f09e,#2ed77e);height:51px;border-radius:17px;border:0;box-shadow:inset 0 1px 1px #c6ffe799,0 3px 0 #0c814b,0 4px 17px #22c97526}
+#director #dir-play svg{fill:currentColor;stroke-width:1.4;width:24px;height:24px}
+#director #dir-next,#director #dir-prev{border-color:transparent;background:transparent}
+@container (max-width:325px) {
+  #director .dir-heading-icon{display:none}
+  #director .dir-heading{gap:4px}
+  #director #dir-close{margin-left:0}
+  #director .dir-caption span{font-size:11px}
+}
+@media(max-height:680px) {
+  #director{padding-top:7px;padding-bottom:calc(9px + env(safe-area-inset-bottom))}
+  #director #dir-clip,#director #dir-speed,#director .dir-buttons button{height:40px}
+  #director #dir-play{height:44px}
+  #director .dir-scale{font-size:12px}
+}
+</style>
+</head>
+<body data-game="dice">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="menu" viewBox="0 0 24 24"><path d="M3 5.5h18M3 12h18M3 18.5h18"/></symbol>
+<symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></symbol>
+<symbol id="muted" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m-6 0 6-6"/></symbol>
+<symbol id="history" viewBox="0 0 24 24"><path d="M3 5v5h5M3 10a9 9 0 1 1 1.6 7.3M12 7v5l3 2"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.3"/></symbol>
+<symbol id="wallet" viewBox="0 0 24 24"><path d="M20 9V7H5a2 2 0 0 1-.3-4L18 2v5M3 5v13c0 2 1 3 3 3h14v-5M21 11h-5a2 2 0 0 0 0 5h5z"/></symbol>
+<symbol id="chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+</defs></svg>
+<main id="app">
+ <div class="stage">
+  <div id="world"><canvas id="frame" aria-label="Игровая сцена"></canvas></div>
+  <div class="shade"></div>
+  <header>
+   <button id="openMenu" class="icon" aria-label="Меню"><svg><use href="#menu"/></svg></button>
+   <h1 aria-label="Чётная сумма"><span>Чётная сумма</span></h1>
+   <button id="sound" class="icon" aria-label="Звук" aria-pressed="true"><svg><use href="#volume"/></svg></button>
+  </header>
+
+  <div id="panel" class="summary">
+   <div><small id="rateLabel"></small><strong id="rate"></strong></div>
+   <div id="roll"><small id="rollLabel">Кубики</small><div class="dice"><i id="d1"></i><i id="d2"></i></div></div>
+   <div><small id="levelLabel"></small><strong id="level"></strong></div>
+  </div>
+  <div id="outcome" role="status" aria-live="polite"></div>
+ </div>
+ <section class="deck">
+  <div class="powerTitle"><div class="force"><span id="powerTitle"></span><button class="tiny" id="oddsInfo" aria-label="Правила и выплаты"><svg><use href="#info"/></svg></button></div><div id="symbols" class="pairs"></div><b class="risk" id="risk"></b></div>
+  <div id="power"><div id="marks"></div></div>
+  <div class="walletLine">
+   <div class="funds"><svg><use href="#wallet"/></svg><span id="cash" aria-label="Баланс">10 000 ₽</span><em>ДЕМО</em></div>
+   <button id="historyButton"><svg><use href="#history"/></svg>История</button>
+  </div>
+  <div id="presets"></div>
+  <div id="totals" hidden><span>Ставка <b id="atStake"></b></span><span>Прибыль <b id="net"></b></span></div>
+  <div class="actions">
+   <div class="adjust">
+    <button id="less" aria-label="Уменьшить ставку">−</button>
+    <button id="amount" aria-label="Изменить сумму">100 ₽</button>
+    <button id="more" aria-label="Увеличить ставку">+</button>
+   </div>
+   <button id="take" hidden>ЗАБРАТЬ</button><button id="bet" disabled>Загрузка…</button>
+  </div>
+ </section>
+ <div id="notice" role="status"></div>
+ <dialog id="modal" aria-labelledby="modalTitle"><div class="modalHeader"><h2 id="modalTitle"></h2><button class="icon" id="dismiss" aria-label="Закрыть"><svg><use href="#close"/></svg></button></div><div id="content"></div></dialog>
+</main>
+
+<script id="packed" type="application/json">{}</script>
+<script>window.PACKED=JSON.parse(document.getElementById("packed").textContent);if(window.PACKED.city)document.documentElement.style.setProperty("--city","url("+PACKED.city+")");
+/* Liga Games Studio. Reusable demo primitives. Amounts are integer kopecks. */
+(function (root) {
+  'use strict';
+  const START = 1_000_000;
+  const STAKE_LIMIT = 100_000_000;
+  const HISTORY_SIZE = 50;
+  const TICK_MS = 50;
+
+  function check(ok, message = 'Некорректные данные раунда') {
+    if (!ok) throw new RangeError(message);
+  }
+  const money = n => Number.isSafeInteger(n) && n >= 0;
+  const face = n => Number.isInteger(n) && n >= 1 && n <= 6;
+  const pair = (a, b) => check(face(a) && face(b), 'Ожидались два значения от 1 до 6');
+  const pairs = Object.freeze(Array.from({length: 36}, (_, i) =>
+    Object.freeze([Math.floor(i / 6) + 1, i % 6 + 1])));
+  const conditions = Object.freeze({
+    sum: (a, b) => a + b,
+    even: (a, b) => (a + b) % 2 === 0,
+    double: (a, b) => a === b,
+    evenDouble: (a, b) => a === b && a % 2 === 0,
+    oddDouble: (a, b) => a === b && a % 2 === 1,
+    range: (min, max) => (a, b) => a + b >= min && a + b <= max,
+    ordered: (x, y) => (a, b) => a === x && b === y
+  });
+
+  function initial() {
+    return {balance: START, stake: 10_000, current: null, history: [],
+      sound: true, haptic: true, presets: 0};
+  }
+  function validWallet(s) {
+    return !!(s && money(s.balance) && money(s.stake) && s.stake >= 100 &&
+      s.stake <= STAKE_LIMIT && Array.isArray(s.history) &&
+      s.history.length <= HISTORY_SIZE && [0, 1].includes(s.presets));
+  }
+  function debit(s, stake) {
+    check(money(s.balance) && money(stake) && stake > 0 && stake <= STAKE_LIMIT &&
+      stake <= s.balance, 'Проверьте сумму и демо-баланс');
+    return {...s, balance: s.balance - stake};
+  }
+  function settle(s, entry) {
+    check(money(s.balance) && money(entry.payout) && money(s.balance + entry.payout) &&
+      Array.isArray(s.history), 'Некорректное начисление');
+    return {...s, balance: s.balance + entry.payout,
+      history: [entry, ...s.history].slice(0, HISTORY_SIZE)};
+  }
+  // Half up, once per payment. multiplier is the displayed coefficient × 100.
+  function payout(stake, multiplier) {
+    check(money(stake) && stake > 0 && stake <= STAKE_LIMIT && money(multiplier));
+    const result = Number((BigInt(stake) * BigInt(multiplier) + 50n) / 100n);
+    check(money(result), 'Сумма выплаты превышает точность расчёта');
+    return result;
+  }
+  function die() {
+    const u = new Uint8Array(1);
+    do { root.crypto.getRandomValues(u); } while (u[0] >= 252);
+    return u[0] % 6 + 1;
+  }
+  function checkedEvent(event, a, b, state) {
+    check(event && event.a === a && event.b === b && Number.isSafeInteger(event.id) &&
+      event.id > 0 && event.tournament != null && Number.isFinite(event.time),
+    'Событие скаута не соответствует броску');
+    const {id, tournament, time} = event;
+    if (state) {
+      const previous = state.current?.events?.at(-1) || state.history[0]?.events?.at(-1);
+      check(!previous || previous.tournament !== tournament || previous.id < id,
+        'Повторная доставка или устаревший бросок скаута');
+    }
+    return {id, tournament, time, a, b};
+  }
+
+  // Live stream. A request at time t can only receive ticks strictly after t.
+  // Multiple games listening to the same scout observe the same immutable rolls.
+  function makeScout({tournament, tournamentSize = Infinity,
+    roll = () => [die(), die()], now = Date.now, schedule = setTimeout,
+    unschedule = clearTimeout} = {}) {
+    check(tournamentSize === Infinity ||
+      (Number.isSafeInteger(tournamentSize) && tournamentSize > 0));
+    const start = now(), pending = new Set(), listeners = new Set();
+    tournament ??= 'demo-' + start;
+    let index = 0, timer, stopped = false;
+    const elapsed = () => Math.max(0, Math.floor((now() - start) / TICK_MS));
+    const group = i => Math.floor((i - 1) / tournamentSize);
+    function stop(error = new Error('Поток скаута остановлен')) {
+      stopped = true;
+      unschedule(timer);
+      for (const request of pending) request.reject(error);
+      pending.clear();
+      listeners.clear();
+    }
+    function tick() {
+      if (stopped) return;
+      try {
+        const end = elapsed();
+        // Skip unseen ticks after a background tab resumes. Pending windows are
+        // always generated in full, even if several ticks elapsed between timers.
+        while (index < end && !stopped) {
+          if (!pending.size && !listeners.size) { index = end; break; }
+          const i = ++index;
+          const [a, b] = roll();
+          pair(a, b);
+          const event = Object.freeze({a, b, id: i, time: start + i * TICK_MS,
+            tournament: tournamentSize === Infinity ? tournament : tournament + '-' + (group(i) + 1)});
+          for (const request of pending) {
+            if (i < request.first) continue;
+            request.events.push(event);
+            if (request.events.length === request.count) {
+              pending.delete(request);
+              request.resolve(request.events);
+            }
+          }
+          for (const fn of listeners) fn(event);
+        }
+        if (!stopped) arm();
+      } catch (error) { stop(error); }
+    }
+    function arm() {
+      timer = schedule(tick, Math.max(1, start + (index + 1) * TICK_MS - now()));
+      if (!pending.size && !listeners.size) timer?.unref?.();
+    }
+    async function next(count = 1) {
+      check(!stopped, 'Поток скаута остановлен');
+      check(Number.isSafeInteger(count) && count > 0, 'Укажите целое число бросков');
+      const first = Math.max(index, elapsed()) + 1;
+      check(Number.isSafeInteger(first + count - 1) && group(first) === group(first + count - 1),
+        'Недостаточно бросков до конца турнира');
+      timer?.ref?.();
+      return new Promise((resolve, reject) => {
+        pending.add({first, count, events: [], resolve, reject});
+      });
+    }
+    function subscribe(fn) {
+      check(!stopped && typeof fn === 'function');
+      listeners.add(fn);
+      timer?.ref?.();
+      return () => listeners.delete(fn);
+    }
+    arm();
+    return Object.freeze({next, subscribe, stop});
+  }
+
+  const api = Object.freeze({START, STAKE_LIMIT, HISTORY_SIZE, TICK_MS, check, money, face,
+    pair, pairs, conditions, initial, validWallet, debit, settle, payout, die, checkedEvent, makeScout});
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.LigaCore = api;
+})(globalThis);
+
+;
+/* Dice. The default pilot pays ×1.96 on an even sum of two independent dice. */
+(function (root) {
+  'use strict';
+  const core = root.LigaCore || require('../shared/core.js');
+  const {STAKE_LIMIT, check, face, die, initial} = core;
+
+  function create({condition = core.conditions.even, target = [98, 100]} = {}) {
+    const [numerator, denominator] = target;
+    check(Number.isSafeInteger(numerator) && Number.isSafeInteger(denominator) &&
+      numerator > 0 && denominator >= numerator);
+    function win(a, b) {
+      core.pair(a, b);
+      return !!condition(a, b);
+    }
+    const ways = core.pairs.filter(([a, b]) => win(a, b)).length;
+    check(ways > 0 && ways < 36, 'Нужны и выигрышные, и проигрышные пары');
+    const num = 3600n * BigInt(numerator), den = BigInt(ways) * BigInt(denominator);
+    const cents = Number((num * 2n + den) / (2n * den));
+    check(cents > 0);
+    const pay = stake => core.payout(stake, cents);
+    function play(s, a = die(), b = die(), time = Date.now(), event) {
+      check(!s.current && s.stake >= 100 && Number.isSafeInteger(time));
+      const won = win(a, b);
+      const entry = {stake: s.stake, a, b, rolls: [[a, b]], won, reason: won ? 'win' : 'loss',
+        time, payout: won ? pay(s.stake) : 0};
+      if (event) entry.events = [core.checkedEvent(event, a, b, s)];
+      return core.settle(core.debit(s, s.stake), entry);
+    }
+    function validEntry(r) {
+      if (!r || !face(r.a) || !face(r.b) || !Number.isSafeInteger(r.time) ||
+        !core.money(r.stake) || r.stake < 100 || r.stake > STAKE_LIMIT ||
+        !Array.isArray(r.rolls) || r.rolls.length !== 1 || !Array.isArray(r.rolls[0]) ||
+        r.rolls[0].length !== 2 || r.rolls[0][0] !== r.a || r.rolls[0][1] !== r.b) return false;
+      const won = win(r.a, r.b);
+      return r.won === won && r.reason === (won ? 'win' : 'loss') && r.payout === (won ? pay(r.stake) : 0);
+    }
+    function valid(s) {
+      return core.validWallet(s) && s.current === null && s.history.every(validEntry);
+    }
+    return Object.freeze({initial, valid, play, roll: play, win, pay, die, cents, STAKE_LIMIT,
+      successProbability: ways / 36, targetRtp: numerator / denominator});
+  }
+
+  const api = Object.freeze({...create(), create});
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.DiceRules = api;
+})(globalThis);
+
+;
+/* Preview callbacks draw a scene from absolute time. This module never receives
+   a wallet, scout or rules engine. Audio is suppressed during seek and step. */
+(function (root) {
+  'use strict';
+  const FRAME_MS = 1000 / 60;
+  const rates = [0.25, 0.5, 1];
+
+  function transport(clips, update = () => {}) {
+    if (!Array.isArray(clips) || !clips.length ||
+        new Set(clips.map(c => c.id)).size !== clips.length ||
+        clips.some(c => !c.id || !Number.isFinite(c.duration) || c.duration <= 0 || typeof c.render !== 'function')) {
+      throw new TypeError('Проверьте идентификаторы, длительность и отрисовку сцен');
+    }
+    let clip = clips[0], ms = 0, playing = false, speed = 1, audio = false;
+    function state() {
+      return {id: clip.id, ms, duration: clip.duration, playing, speed, audio};
+    }
+    function draw(to, previous, playCues) {
+      ms = Math.max(0, Math.min(clip.duration, to));
+      if (ms === clip.duration) playing = false;
+      clip.render(ms, previous, audio && playCues);
+      update(state());
+    }
+    function replay(id = clip.id) {
+      const next = clips.find(c => c.id === id);
+      if (!next) throw new RangeError('Нет такой сцены');
+      clip = next;
+      playing = true;
+      draw(0, -1, true);
+    }
+    function seek(to) {
+      if (!Number.isFinite(to)) throw new TypeError('Неверная позиция');
+      playing = false;
+      draw(to, ms, false);
+    }
+    return {
+      state, replay, seek,
+      advance(dt) {
+        if (playing && Number.isFinite(dt) && dt > 0) draw(ms + dt * speed, ms, true);
+      },
+      pause() { playing = false; update(state()); },
+      play() {
+        if (ms === clip.duration) return replay();
+        playing = true;
+        update(state());
+      },
+      redraw() { draw(ms, ms, false); },
+      step(direction) { seek(ms + Math.sign(direction) * FRAME_MS); },
+      setSpeed(rate) {
+        if (!rates.includes(rate)) throw new RangeError('Недопустимая скорость');
+        speed = rate;
+        update(state());
+      },
+      setAudio(on) { audio = !!on; update(state()); }
+    };
+  }
+
+  const paths = {
+    close: 'M6 6l12 12M18 6L6 18',
+    audio: 'M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14',
+    mute: 'M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6',
+    eye: 'M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
+    hidden: 'M2 2l20 20M8 5.8Q15 3 22 12l-3 4M5.5 8.5 2 12q6 9 14 6M10 10q-2 5 4 4',
+    replay: 'M3 5v6h6M3 11a9 9 0 1 1 2 7',
+    prev: 'M5 5v14M18 5 8 12l10 7Z',
+    next: 'M19 5v14M6 5l10 7-10 7Z',
+    play: 'M7 4l12 8-12 8Z',
+    pause: 'M7 5h3v14H7zM14 5h3v14h-3z',
+    clapper: 'M3 10h18v9q0 2-2 2H5q-2 0-2-2zM3 10 2 6l18-4 1 4zM7 5l3 3M13 4l3 3M8 10l-3 4M14 10l-3 4M20 10l-3 4M3 14h18',
+    down: 'M6 9l6 6 6-6'
+  };
+  const icon = key => '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + paths[key] + '"/></svg>';
+  const button = (id, image, title) => '<button type="button" id="dir-' + id +
+    '" aria-label="' + title + '" title="' + title + '">' + icon(image) + '</button>';
+
+  function mount(config) {
+    const {clips, canOpen = () => true, onOpen, onClose, sound} = config;
+    const app = config.app || document.getElementById('app');
+    const stage = app.querySelector('.stage'), deck = app.querySelector('.deck');
+    const box = document.createElement('section');
+    box.id = 'director';
+    box.hidden = true;
+    box.setAttribute('aria-label', 'Режим режиссёра');
+    box.innerHTML =
+      '<div class="dir-heading"><div class="dir-heading-icon">' + icon('clapper') + '</div>' +
+      '<div class="dir-caption"><b>Режиссёр</b><span>Просмотр без ставки</span></div>' +
+      button('audio','mute','Звук') + button('hide','eye','Скрыть интерфейс игры') +
+      button('close','close','Закрыть режим режиссёра') + '</div>' +
+      '<div class="dir-select"><select id="dir-clip" aria-label="Сценарий"></select>' + icon('down') + '</div>' +
+      '<div class="dir-timeline"><input type="range" id="dir-seek" aria-label="Позиция в сцене" min="0" step="1" value="0">' +
+      '<div class="dir-scale"><span id="dir-time"></span><span id="dir-frame"></span><span id="dir-duration"></span></div></div>' +
+      '<div class="dir-buttons">' + button('replay','replay','Повторить сначала') +
+      button('prev','prev','Назад на один кадр') + button('play','play','Воспроизвести') +
+      button('next','next','Вперёд на один кадр') +
+      '<select id="dir-speed" aria-label="Скорость" title="Скорость">' +
+      '<option value="0.25">×0,25</option><option value="0.5">×0,5</option><option value="1" selected>×1</option>' +
+      '</select></div>';
+    const el = id => box.querySelector('#dir-' + id);
+    const clipList = el('clip'), seek = el('seek'), time = el('time'), frame = el('frame'), duration = el('duration');
+    const playButton = el('play'), soundButton = el('audio'), hideButton = el('hide');
+    const fx = config.audioFX || (typeof AudioFX === 'undefined' ? null : AudioFX);
+    const clock = transport(clips, update);
+    for (const clip of clips) {
+      const opt = document.createElement('option');
+      opt.value = clip.id;
+      opt.textContent = clip.label;
+      clipList.append(opt);
+    }
+    app.append(box);
+    const controller = new AbortController();
+    const listen = (obj, name, callback) => obj.addEventListener(name, callback, {signal:controller.signal});
+    let active = false, request = 0, last = 0, restoreFocus;
+    let previousInert, lastPlaying, lastAudio;
+
+    function setButton(node, type, text) {
+      node.innerHTML = icon(type);
+      node.title = text;
+      node.setAttribute('aria-label', text);
+    }
+    const stamp = ms => (ms / 1000).toFixed(3).replace('.', ',') + ' c';
+    function update(s) {
+      if (!active) return;
+      if (lastPlaying !== s.playing) {
+        setButton(playButton, s.playing ? 'pause' : 'play', s.playing ? 'Пауза' : 'Воспроизвести');
+        lastPlaying = s.playing;
+      }
+      if (lastAudio !== s.audio) {
+        setButton(soundButton, s.audio ? 'audio' : 'mute', s.audio ? 'Выключить звук' : 'Включить звук');
+        soundButton.setAttribute('aria-pressed', String(s.audio));
+        lastAudio = s.audio;
+      }
+      if (clipList.value !== s.id) clipList.value = s.id;
+      seek.max = String(s.duration);
+      seek.value = String(Math.round(s.ms));
+      seek.style.setProperty('--progress', (100 * s.ms / s.duration).toFixed(3) + '%');
+      time.textContent = stamp(s.ms);
+      frame.textContent = 'Кадр ' + Math.floor(s.ms / FRAME_MS + 1e-7);
+      duration.textContent = stamp(s.duration);
+      seek.setAttribute('aria-valuetext', time.textContent + ' из ' + duration.textContent);
+    }
+
+    function animate(t) {
+      request = 0;
+      if (!active || !clock.state().playing) return;
+      clock.advance(Math.max(0, t - last));
+      last = t;
+      if (clock.state().playing) request = root.requestAnimationFrame(animate);
+    }
+    function stop() {
+      root.cancelAnimationFrame(request);
+      request = 0;
+      fx?.set(false);
+    }
+    function run(restart) {
+      stop();
+      if (clock.state().audio) fx?.set(true);
+      if (restart) clock.replay(clipList.value);
+      else clock.play();
+      last = root.performance.now();
+      request = root.requestAnimationFrame(animate);
+    }
+    function pause() { stop(); clock.pause(); }
+    function toggle() { if (clock.state().playing) pause(); else run(false); }
+    function step(sign) { stop(); clock.step(sign); }
+    function clean(hide) {
+      app.classList.toggle('dir-clean', hide);
+      setButton(hideButton, hide ? 'hidden' : 'eye', hide ? 'Показать интерфейс игры' : 'Скрыть интерфейс игры');
+      hideButton.setAttribute('aria-pressed', String(hide));
+    }
+    function resize() {
+      if (!active) return;
+      box.style.height = deck.getBoundingClientRect().height + 'px';
+      clock.redraw();
+    }
+    function open() {
+      if (active || !canOpen()) return false;
+      restoreFocus = document.activeElement;
+      previousInert = [stage.inert, deck.inert];
+      active = true;
+      stage.inert = deck.inert = true;
+      app.classList.add('dir-mode');
+      box.hidden = false;
+      box.style.height = deck.getBoundingClientRect().height + 'px';
+      clean(false);
+      try {
+        onOpen?.();
+        clock.setAudio((typeof sound === 'function' ? sound() : sound) ?? false);
+        run(true);
+        playButton.focus({preventScroll:true});
+      } catch (error) {
+        close();
+        throw error;
+      }
+      return true;
+    }
+    function close() {
+      if (!active) return;
+      active = false;
+      pause();
+      box.hidden = true;
+      [stage.inert, deck.inert] = previousInert;
+      app.classList.remove('dir-clean','dir-mode');
+      onClose?.();
+      if (restoreFocus?.isConnected) restoreFocus.focus({preventScroll:true});
+    }
+    listen(el('close'), 'click', close);
+    listen(clipList, 'change', () => run(true));
+    listen(el('speed'), 'change', evt => clock.setSpeed(+evt.target.value));
+    listen(soundButton, 'click', () => {
+      clock.setAudio(!clock.state().audio);
+      fx?.set(clock.state().audio && clock.state().playing);
+    });
+    listen(hideButton, 'click', () => clean(!app.classList.contains('dir-clean')));
+    listen(el('replay'), 'click', () => run(true));
+    listen(playButton, 'click', toggle);
+    listen(el('prev'), 'click', () => step(-1));
+    listen(el('next'), 'click', () => step(1));
+    listen(seek, 'input', () => { stop(); clock.seek(+seek.value); });
+    listen(document, 'visibilitychange', () => { if (active && document.hidden) pause(); });
+    listen(document, 'keydown', e => {
+      if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey || e.target?.isContentEditable) return;
+      const editing = e.target?.matches?.('input,select,textarea');
+      if (e.key === 'Escape' && active) close();
+      else if (editing) return;
+      else if ((e.code === 'KeyD' || /^[dв]$/i.test(e.key)) && !e.repeat) active ? close() : open();
+      else if (!active) return;
+      else if (e.key === ' ' && !e.repeat && (e.target === playButton || !e.target?.closest?.('button'))) toggle();
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') step(e.key === 'ArrowLeft' ? -1 : 1);
+      else return;
+      e.preventDefault();
+    });
+    const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize);
+    resizeObserver?.observe(deck);
+    resizeObserver?.observe(stage);
+    listen(root, 'resize', resize);
+    const deepLink = () => {
+      if (document.body.dataset.startDirector === '1' || root.location.hash === '#director' || new URLSearchParams(root.location.search).get('director') === '1') open();
+    };
+    listen(root, 'hashchange', deepLink);
+    // Allow the game adapter to assign the returned handle before onOpen runs.
+    queueMicrotask(() => { if (!controller.signal.aborted) deepLink(); });
+    return {
+      get active() { return active; }, open, close,
+      destroy() {
+        close();
+        controller.abort();
+        resizeObserver?.disconnect();
+        box.remove();
+      }
+    };
+  }
+  const api = Object.freeze({ mount, transport });
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.LigaDirector = api;
+})(globalThis);
+
+;
+/* Synthesise the same cues in the browser and the offline animation preview.
+   Samples are mono, cached after first use. No external audio dependencies. */
+const AudioFX=(()=>{
+ const rate=24000,cache=new Map(),tau=Math.PI*2;
+ let ctx,enabled=true;
+ function make(name,n=0){
+  const key=name+(n%8);if(cache.has(key))return cache.get(key);
+  const a=new Float32Array(Math.ceil(rate*({tick:.13,lower:.55,land:.74,lose:1.16,win:1.52}[name])));
+  let seed=1937;
+  function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+  function layer(time,duration,gain,attack,fall,signal){
+   const start=Math.round(time*rate),len=Math.min(a.length-start,Math.floor(duration*rate));
+   for(let i=0;i<len;i++){
+    const t=i/rate,u=i/len;
+    a[start+i]+=gain*Math.min(1,t/attack)*Math.min(1,(1-u)*13)*Math.exp(-fall*u)*signal(t,u);
+   }
+  }
+  function tone(time,hz,end,len,vol,attack=.002,fall=5.2){
+   const k=Math.log(end/hz);
+   layer(time,len,vol,attack,fall,(t,u)=>Math.sin(tau*(k?len*hz*Math.expm1(k*u)/k:hz*t)));
+  }
+  function air(time,len,vol,lo,hi,attack=.003,decay=4){
+   let lp=0,base=0;
+   layer(time,len,vol,attack,decay,()=>{const x=2*random()-1;lp+=(x-lp)*hi;base+=(lp-base)*lo;return lp-base});
+  }
+  function chime(t,f,v){
+   tone(t,f,f*.998,.52,v,.008,4.6);tone(t,f*2.009,f*2,.25,v*.31,.002,4);
+   tone(t,f*3.97,f*3.97,.12,v*.11);tone(t,f*.5,f*.5,.31,v*.30,.012,4);
+  }
+  function wood(t,v){
+   air(t,.061,.28*v,.30,.92);tone(t,1060,471,.045,.11*v);
+   tone(t+.004,380,173,.054,.09*v);
+  }
+  if(name==='tick'){wood(0,.44);tone(0,700,809,.082,.06)}
+  if(name==='lower'){
+   wood(0,.59);tone(0,232,120,.22,.071);
+   air(.108,.39,.55,.028,.20,.201,1.14);
+   tone(.07,141,406,.35,.052,.09,1.92);
+   for(let j=0;j<7;j++)wood(.036+j*.054+random()*.02,.19+random()*.53);
+   air(.35,.15,.17,.19,.74,.080,1.4);
+  }
+  if(name==='land'){
+   const f=[523.25,587.33,659.25,783.99,880,987.77,1046.5,1174.66][(n+7)%8];
+   tone(.001,164,38,.245,.54,.003,4.6);tone(.005,309,91,.115,.22);
+   air(0,.20,.89,.04,.48,.002,5.8);air(.035,.27,.50,.01,.12);
+   wood(.041,.65);wood(.084,.34);
+   chime(.052,f,.127);chime(.141,f*1.5,.076);
+   air(.246,.379,.22,.035,.23,.14,1.3);
+  }
+  if(name==='lose'){
+   tone(0,210,48,.39,.33);tone(.04,306,65,.56,.085);air(0,.13,.53,.22,.97);
+   for(let j=0;j<6;j++)wood(.023+j*.016,.76);
+   tone(.105,113,26,.56,.57,.004,4.1);air(.103,.62,.94,.036,.43,.002,4);
+   air(.11,.86,.68,.004,.102,.043,3.7);air(.28,.54,.33,.11,.6,.04,3.6);
+   for(let j=0;j<22;j++){
+    const t=.135+random()**1.3*.79,f=1100+random()*2000;
+    wood(t,.9*(1-t));tone(t,f,f*.77,.077,.036*(1-t));
+   }
+   tone(.56,135,36,.34,.16);air(.55,.54,.45,.015,.26);
+  }
+  if(name==='win'){
+   air(.012,.37,.47,.019,.24,.12,2);
+   [523.25,659.25,783.99,1046.50,1318.5,1567.98].forEach((f,i)=>chime(.04+i*.085,f,.13-i*.009));
+   tone(.37,262,262,.91,.15,.022,3.6);tone(.37,391.99,391.99,.89,.104,.037,3.8);
+   tone(.43,132,60,.21,.27);
+   for(let j=0;j<9;j++)chime(.57+random()*.39,[1046,1318,1567,2093][j%4],.026);
+  }
+  for(let i=0;i<a.length;i++)a[i]=Math.tanh(a[i]*1.18)*.82;
+  cache.set(key,a);return a;
+ }
+ function wake(){
+  if(!enabled)return;
+  try{ctx??=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')ctx.resume().catch(()=>{});}catch{}
+ }
+ function play(name,n=0,delay=0){
+  if(!enabled||!ctx||document.hidden)return;
+  const a=make(name,n),b=ctx.createBuffer(1,a.length,rate);b.getChannelData(0).set(a);
+  const s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(ctx.currentTime+delay);
+ }
+ return {wake,set(on){enabled=on;if(!on&&ctx){const old=ctx;ctx=null;old.close().catch(()=>{})}if(on)wake()},
+  tick(){play('tick')},lower(){play('lower')},land(n){play('land',n)},lose(){play('lose')},win(delay=0){play('win',0,delay)},
+  make,rate};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=AudioFX;
+
+;
+/* Shared demo UI. Monetary values are integer kopecks. The adapter controls
+   transitions and drawing. The kit alone persists committed play. */
+const LigaKit = (() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const fmt = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
+  const rub = cents => fmt.format(cents / 100) + ' ₽';
+  const signed = cents => (cents < 0 ? '−' : cents > 0 ? '+' : '') + rub(Math.abs(cents));
+  const options = [[100, 300, 500, 1000], [100, 500, 1000, 3000, 5000]];
+  const pips = [[], [5], [1,9], [1,5,9], [1,3,7,9], [1,3,5,7,9], [1,3,4,6,7,9]];
+  const dots = v => pips[v].map(pos =>
+    '<b style="grid-area:' + Math.ceil(pos / 3) + '/' + ((pos - 1) % 3 + 1) + '"></b>'
+  ).join('');
+  function dice(a,b) {
+    [a,b].forEach((v,i) => {
+      const el = $(i ? 'd2' : 'd1');
+      el.setAttribute('aria-label', 'Кубик ' + (i+1) + ' — ' + v);
+      el.innerHTML = dots(v);
+    });
+  }
+  function outcome(win, title, caption) {
+    const el = $('outcome');
+    const heading = document.createElement('b'), details = document.createElement('small');
+    heading.textContent = title;
+    details.textContent = caption;
+    el.replaceChildren(heading,details);
+    el.className = 'visible ' + (win ? 'win' : 'loss');
+  }
+  let notification;
+  function note(s) {
+    $('notice').textContent = s;
+    $('notice').className = 'show';
+    clearTimeout(notification);
+    notification = setTimeout(() => $('notice').className = '', 2100);
+  }
+  function dialog(title,html) {
+    $('modalTitle').textContent = title;
+    $('content').innerHTML = html;
+    if (!$('modal').open) $('modal').showModal();
+    $('modal').scrollTop = 0;
+  }
+  function close() { $('modal').close() }
+  function fitTitle() {
+    const h = document.querySelector('h1'), title = h.querySelector('span');
+    h.style.fontSize = '';
+    const size = parseFloat(getComputedStyle(h).fontSize);
+    if (title.scrollWidth > title.clientWidth && title.clientWidth > 0)
+      h.style.fontSize = Math.max(12, Math.floor(size * title.clientWidth / title.scrollWidth)) + 'px';
+  }
+
+  function mount(game) {
+    const {initial, valid, STAKE_LIMIT} = game.rules;
+    const storage = 'liga-studio-' + document.body.dataset.game + '-v1';
+    let state = initial(), limited = false, ready = false, busy = false;
+    let result = null, motion = null, director = null;
+    const scout = LigaCore.makeScout();
+    const previewing = () => director?.active === true;
+    try {
+      const saved = JSON.parse(localStorage.getItem(storage));
+      if (saved && valid(saved)) state = saved;
+    } catch { limited = true }
+    function save() {
+      if (previewing()) return;
+      try { localStorage.setItem(storage, JSON.stringify(state)) }
+      catch {
+        if (!limited) note('Хранилище недоступно. Изменения не сохранятся.');
+        limited = true;
+      }
+    }
+    function buzz(pattern) {
+      if (state.haptic && navigator.vibrate) try { navigator.vibrate(pattern) } catch {}
+    }
+    function soundUI() {
+      $('sound').querySelector('use').setAttribute('href',state.sound ? '#volume' : '#muted');
+      $('sound').setAttribute('aria-pressed',String(state.sound));
+      $('sound').setAttribute('aria-label',state.sound ? 'Выключить звук' : 'Включить звук');
+    }
+    function toggleSound() {
+      if (previewing()) return;
+      state.sound = !state.sound;
+      AudioFX.set(state.sound);
+      soundUI();
+      if (state.sound) AudioFX.tick();
+      save();
+    }
+    function summary(s = state, r = result) {
+      $('outcome').className = '';
+      game.summary(s,r);
+    }
+    function presets() {
+      const el = $('presets'), values = options[state.presets];
+      el.replaceChildren();
+      el.style.gridTemplateColumns = 'repeat(' + values.length + ',1fr)';
+      values.forEach(n => {
+        const b = document.createElement('button');
+        b.textContent = rub(n*100);
+        b.value = n*100;
+        b.onclick = () => stake(n*100);
+        el.append(b);
+      });
+    }
+    function controls() {
+      const active = state.current, refill = state.stake > state.balance;
+      $('cash').textContent = rub(state.balance);
+      $('presets').hidden = !!active;
+      document.querySelector('.adjust').hidden = !!active;
+      $('take').hidden = $('totals').hidden = !active;
+      $('take').disabled = busy || !active || !ready;
+      $('amount').textContent = rub(state.stake);
+      $('amount').className = rub(state.stake).length > 7 ? 'long' : '';
+      $('amount').disabled = busy || !!active;
+      $('less').disabled = busy || !!active || state.stake <= 100;
+      $('more').disabled = busy || !!active || state.stake + 10000 > Math.min(STAKE_LIMIT,state.balance);
+      for (const btn of $('presets').children) {
+        btn.disabled = busy || !!active || Number(btn.value) > state.balance;
+        btn.className = Number(btn.value) === state.stake ? 'on' : '';
+        btn.setAttribute('aria-pressed',String(btn.className === 'on'));
+      }
+      $('bet').disabled = busy || !ready;
+      for (const id of ['openMenu','historyButton','oddsInfo']) $(id).disabled = busy || !ready;
+      $('bet').className = active ? 'big' : refill ? 'refill' : '';
+      if (active) {
+        const { payout, next } = game.offer(active);
+        $('atStake').textContent = rub(active.stake);
+        $('net').textContent = signed(payout-active.stake);
+        $('take').innerHTML = 'ЗАБРАТЬ<small>' + rub(payout) + '</small>';
+        $('bet').innerHTML = game.action + '<small>' + next + '</small>';
+      } else $('bet').textContent = !ready ? 'Загрузка…' : refill ? 'Пополнить' : game.action;
+    }
+    function stake(amount) {
+      if (state.current || busy || previewing()) return;
+      if (!Number.isSafeInteger(amount) || amount > state.balance || amount < 100 || amount > STAKE_LIMIT) {
+        note('Выбери сумму в пределах баланса');
+        return;
+      }
+      state.stake = amount;
+      result = null;
+      AudioFX.tick();
+      summary();
+      controls();
+      save();
+    }
+
+    // Both play and preview use exactly one immutable transition to produce
+    // the pair, ledger, motion and HUD. Only act() writes this to the wallet.
+    function transition(before, type, event) {
+      const next = type === 'take' ? game.rules.take(before)
+        : game.play(before,event.a,event.b,event.time,event);
+      const entry = next.current || next.history[0];
+      const m = game.motion(before,type,entry);
+      m.pair = entry.rolls.at(-1);
+      m.start = 0;
+      return { next, result: next.current ? null : entry, m };
+    }
+    function begin(type) {
+      $('app').dataset.cue = 'lift';
+      $('outcome').className = '';
+      if (type !== 'take') {
+        $('rollLabel').textContent = 'Бросок';
+        $('roll').className = 'rolling';
+      }
+    }
+    function reveal(m,s,r) {
+      summary(s,r);
+      $('app').dataset.cue = m.lost ? 'break' : r ? 'finish' : 'land';
+    }
+    async function act(type) {
+      if (!ready || busy || previewing() || $('modal').open) return;
+      if (type === 'take' && !state.current) return;
+      if (!state.current && state.stake > state.balance) return topup();
+      busy = true;
+      controls();
+      $('bet').className = 'wait';
+      $('bet').textContent = type === 'take' ? 'ГОТОВО' : game.busy;
+      try {
+        const event = type === 'take' ? null : (await scout.next(1))[0];
+        const tx = transition(state,type,event);
+        const before = state;
+        state = tx.next;
+        save();
+        result = null;
+        motion = tx.m;
+        motion.start = performance.now();
+        begin(type);
+        // Never reveal a winning result in the balance before the visual contact.
+        $('cash').textContent = rub(before.balance - (before.current ? 0 : before.stake));
+        game.startSound(motion);
+      } catch (error) {
+        console.error(error);
+        busy = false;
+        motion = null;
+        controls();
+        summary();
+        note('Не удалось продолжить раунд. Проверь историю.');
+      }
+    }
+    function tick(t) {
+      if (!previewing()) {
+        if (motion) {
+          const m = motion, dt = t - m.start;
+          if (dt >= m.hit && !m.shown) {
+            m.shown = true;
+            result = state.current ? null : state.history[0];
+            reveal(m,state,result);
+            if (dt < m.hit + 200 && !document.hidden) {
+              game.hitSound(m);
+              buzz(m.lost ? [24,32,45] : [14]);
+            }
+            controls();
+          }
+          if (dt >= m.duration) {
+            motion = null;
+            busy = false;
+            delete $('app').dataset.cue;
+            controls();
+          }
+        }
+        game.frame(t,state.current || result,motion);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // Director timelines run on precomputed, throwaway states. Seeking never
+    // touches the live scout queue, history, preferences or user balance.
+    function clips() {
+      return game.examples.map(({id,label,setup,type,pair}) => {
+        const before = setup ? setup(initial()) : initial();
+        const {next, result:r, m} = transition(before,type,
+          pair && { a:pair[0], b:pair[1], id:1, tournament:1, time:1 });
+        let showed = null;
+        return {
+          id,label,duration:m.duration,
+          render(ms,prevMs,audible) {
+            const show = ms >= m.hit;
+            if (ms === 0 || prevMs < 0 || showed !== show || $('app').dataset.clip !== id) {
+              $('app').dataset.clip = id;
+              showed = show;
+              if (show) reveal(m,next,r);
+              else { summary(before,null); begin(type) }
+            }
+            game.frame(ms,next.current || r,m);
+            if (audible && prevMs < 0) game.startSound(m);
+            if (audible && prevMs < m.hit && show) game.hitSound(m);
+          }
+        };
+      });
+    }
+
+    function topup() {
+      if (busy || state.current || previewing()) return;
+      dialog('Демо-баланс','<p>На балансе <b>' + rub(state.balance) + '</b>. Можно добавить 10 000 виртуальных рублей.</p><button class="confirm" id="add">Добавить 10 000 ₽</button>');
+      $('add').onclick = () => {
+        if (!Number.isSafeInteger(state.balance + 1000000)) return;
+        state.balance += 1000000;
+        result = null;
+        save(); controls(); close(); summary();
+        note('Демо-баланс пополнен');
+      };
+    }
+    function history() {
+      const items = state.history.map(r => {
+        const at = new Date(r.time).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+        const html = r.rolls.map((p,i) => {
+          const event = r.events?.[i];
+          const ref = Number.isSafeInteger(event?.id) ? '<small> №' + event.id + '</small>' : '';
+          return '<span class="' + (!r.payout && i === r.rolls.length-1 ? 'lost' : '') +
+            '">' + (i+1) + '. ' + p.join('–') + ref + '</span>';
+        }).join('');
+        return '<details><summary class="entry"><div><b>' + game.history(r) +
+          '</b><small>' + at + ' · ставка ' + rub(r.stake) + '</small></div><div><b class="' +
+          (r.payout > r.stake ? 'plus' : 'minus') + '">' + signed(r.payout-r.stake) +
+          '</b><small>Выплата ' + rub(r.payout) + '</small></div></summary><div class="rolls">' +
+          html + '</div></details>';
+      });
+      dialog('История',items.length ? '<p class="minor">Нажми на раунд, чтобы увидеть кубики.</p>' +
+        items.join('') : '<p>Здесь появятся последние 50 завершённых раундов.</p>');
+    }
+    function odds() {
+      dialog('Таблица выплат',game.table(state)+'<button class="sheetBtn" id="how">Как играть</button>');
+      $('how').onclick = rules;
+    }
+    function rules() {
+      dialog('Как играть',game.instructions+'<button class="sheetBtn" id="table">Таблица выплат</button>');
+      $('table').onclick = odds;
+    }
+    function menu() {
+      const entries = [
+        ['Как играть',rules], ['Таблица выплат',odds], ['История',history],
+        ['Звук',() => { toggleSound(); menu() }, state.sound ? 'Вкл' : 'Выкл']
+      ];
+      if (navigator.vibrate) entries.push(['Вибрация',() => {
+        state.haptic = !state.haptic;
+        buzz(15); save(); menu();
+      },state.haptic ? 'Вкл' : 'Выкл']);
+      if (!state.current) entries.push(['Быстрые суммы',() => {
+        state.presets = 1-state.presets;
+        save(); presets(); controls(); menu();
+      },state.presets ? '5 кнопок' : '4 кнопки'],['Пополнить демо-баланс',topup]);
+      entries.push(['Режим режиссёра',() => { close(); director.open() },null,'menuDirector']);
+      dialog(document.querySelector('h1 span').textContent,entries.map(([label,fn,status,id]) =>
+        '<button class="menuOpt"' + (id ? ' id="' + id + '"' : '') + '>' + label +
+        (status ? '<span>' + status + '</span>' : '<svg><use href="#chevron"/></svg>') +
+        '</button>').join('') + '<p class="minor">Демо · Лига Ставок · Быстрые игры</p>');
+      document.querySelectorAll('.menuOpt').forEach((el,i) => el.onclick = entries[i][1]);
+    }
+    function editStake() {
+      if (state.balance < 100) return topup();
+      dialog('Сумма ставки','<form id="edit"><p>Доступно ' + rub(Math.min(STAKE_LIMIT,state.balance)) +
+        '</p><input id="custom" aria-label="Сумма в рублях" required autocomplete="off" type="text" inputmode="decimal" maxlength="12" value="' +
+        String(state.stake/100).replace('.',',') +
+        '"><div id="bad" role="alert"></div><button class="confirm">Применить</button></form>');
+      $('custom').focus();
+      $('custom').select();
+      $('edit').onsubmit = e => {
+        e.preventDefault();
+        const n = $('custom').value.trim().replace(',','.');
+        const x = Math.round(Number(n)*100);
+        if (!/^\d+(\.\d{1,2})?$/.test(n) || x < 100 || x > state.balance || x > STAKE_LIMIT) {
+          $('bad').textContent = 'Введи сумму от 1 ₽ до ' + rub(Math.min(STAKE_LIMIT,state.balance));
+          return;
+        }
+        stake(x); close();
+      };
+    }
+    $('sound').onclick = toggleSound;
+    $('less').onclick = () => stake(Math.max(100,state.stake-10000));
+    $('more').onclick = () => stake(state.stake+10000);
+    $('bet').onclick = () => act('play');
+    $('take').onclick = () => act('take');
+    $('amount').onclick = editStake;
+    $('openMenu').onclick = menu;
+    $('historyButton').onclick = history;
+    $('oddsInfo').onclick = rules;
+    $('dismiss').onclick = close;
+    $('modal').onclick = e => {
+      if (e.target !== $('modal')) return;
+      const r = e.target.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close();
+    };
+    document.addEventListener('pointerdown',() => AudioFX.wake(),{passive:true});
+    document.addEventListener('keydown',e => {
+      if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+    });
+    addEventListener('resize',fitTitle);
+    fitTitle(); soundUI();
+    if (!state.sound) AudioFX.set(false);
+    game.setup();
+    presets(); controls(); summary();
+    game.ready.then(() => {
+      ready = true;
+      director = LigaDirector.mount({
+        clips:clips(), sound:() => state.sound, canOpen:() => !busy && !$('modal').open,
+        onOpen() { $('notice').className = '' },
+        onClose() {
+          delete $('app').dataset.clip;
+          delete $('app').dataset.cue;
+          AudioFX.set(state.sound);
+          summary(); controls();
+        }
+      });
+      controls();
+      requestAnimationFrame(tick);
+      if (state.current) note('Активный раунд восстановлен');
+      else if (limited) note('Хранилище недоступно. Прогресс не сохранится.');
+    }).catch(error => {
+      console.error(error);
+      $('bet').textContent = 'Обновить';
+      $('bet').disabled = false;
+      $('bet').onclick = () => location.reload();
+      note('Не удалось загрузить сцену');
+    });
+  }
+  return { mount, $, rub, signed, fmt, dice, dots, outcome };
+})();
+
+;
+/* Two orthographic rotating solids on a velvet tray. The same time-based pose
+   function draws normal play and any scrubbed director frame. */
+const DiceScene = (() => {
+  'use strict';
+  const canvas = document.getElementById('frame');
+  const panel = document.getElementById('panel');
+  const g = canvas.getContext('2d');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const {min,max,cos,sin,PI,abs,exp,pow} = Math;
+  const tau = PI*2, hit = 680, duration = 1420;
+  const clamp = u => min(1,max(0,u));
+  const smooth = t => clamp(t)**2 * (3-2*clamp(t));
+  const noise = n => { const q=sin(n*741.44+6)*4342.08; return q-Math.floor(q) };
+  const marks = [[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
+  // Keep the offscreen tray compatible with the active Canvas2D implementation.
+  const bg = !g.canvas || g.canvas instanceof HTMLCanvasElement ?
+    document.createElement('canvas') : new g.canvas.constructor(1,1);
+  let W,H,C,base,room,D,ratio;
+  function colorStops(palette,...colors) {
+    colors.forEach((color,i) => palette.addColorStop(i/(colors.length-1),color));
+    return palette;
+  }
+  const gradient = (ctx,x,y,X,Y,...colors) => colorStops(ctx.createLinearGradient(x,y,X,Y),...colors);
+  function glow(ctx,x,y,r,color) {
+    ctx.fillStyle = colorStops(ctx.createRadialGradient(x,y,0,x,y,r),color,color.slice(0,7)+'00');
+    ctx.fillRect(x-r,y-r,r*2,r*2);
+  }
+  function star(ctx,x,y,h,w,color) {
+    ctx.beginPath();
+    ctx.moveTo(x,y-h);
+    ctx.quadraticCurveTo(x,y,x+w,y);
+    ctx.quadraticCurveTo(x,y,x,y+h);
+    ctx.quadraticCurveTo(x,y,x-w,y);
+    ctx.quadraticCurveTo(x,y,x,y-h);
+    ctx.fillStyle=color; ctx.fill();
+  }
+  function paintTray() {
+    const c=bg.getContext('2d');
+    c.setTransform(ratio,0,0,ratio,0,0);
+    const R=W*.565;
+    const ring=(r,width,color) => {
+      c.beginPath(); c.arc(0,0,r,0,tau);
+      c.strokeStyle=color; c.lineWidth=width; c.stroke();
+    };
+    c.fillStyle=gradient(c,0,0,W,H,'#193640','#0b3333','#073d34','#051b21');
+    c.fillRect(0,0,W,H);
+    c.save(); c.translate(C,base);
+    c.scale(1,min(room*.461/R,1.05));
+    const metal=gradient(c,-R,R,R,-R,'#874e2b','#ffdb8b','#85512c','#ffd88a','#b97941','#fff2bc');
+    ring(R+11,45,'#071919');
+    ring(R+5,25,gradient(c,-R,0,R,R,'#5c382b','#271829','#914a35','#2c1d21'));
+    ring(R+17,3,metal);
+    ring(R+2,12,metal);
+    ring(R+3,2,'#3219188c');
+    ring(R-5,4,'#21322e');
+    const pad=R-7;
+    c.beginPath(); c.arc(0,0,pad,0,tau);
+    c.fillStyle=colorStops(c.createRadialGradient(-R*.12,-R*.17,0,0,0,pad),
+      '#258975','#08775e','#096454','#064838','#003328');
+    c.fill();
+    c.save(); c.clip();
+    for(let i=0; i<18000; i++) {
+      const x=(noise(i)-.5)*2*pad, y=(noise(i+18232)-.5)*2*pad;
+      c.fillStyle=i%2 ? '#f6fff712' : '#00111d17';
+      c.fillRect(x,y,1,.85);
+    }
+    c.restore();
+    ring(pad-3,6,'#01181667');
+    ring(pad-13,1.4,'#eece826f');
+    ring(pad-17,1,'#ffebca46');
+    ring(.78*pad,.9,'#ffe2a255');
+    ring(.76*pad,.6,'#ffe2a237');
+    c.save();
+    for (let i=0;i<72;i++) {
+      const main=i%6===0;
+      c.fillStyle=main?'#e9cc84cb':'#edd49f60';
+      c.beginPath(); c.moveTo(0,-pad+20);
+      c.lineTo(main?3:1.1,-pad+25); c.lineTo(0,-pad+(main?30:26));
+      c.lineTo(main?-3:-1.1,-pad+25); c.closePath(); c.fill();
+      c.rotate(tau/72);
+    }
+    c.restore();
+    c.save();
+    for (let i=0;i<52;i++) {
+      const r=.745*pad, d=.032*pad;
+      c.beginPath();
+      c.moveTo(0,-.12*r);
+      c.lineTo(d,-r*.89);
+      c.lineTo(0,-r);
+      c.lineTo(-d,-r*.89);
+      c.closePath();
+      c.fillStyle=i%2 ? '#dff8cd0a' : '#c4fdd20c'; c.fill();
+      c.rotate(tau/52);
+    }
+    c.restore();
+    for (const sign of [-1,1]) {
+      c.save(); c.translate(0,sign*pad*.61);
+      star(c,0,0,15,10,'#f9de94ad');
+      for (const s of [-1,1]) {
+        star(c,s*18,0,5,4,'#f6dfaa80');
+        c.strokeStyle='#fff2c28b'; c.lineWidth=.8;
+        c.beginPath(); c.moveTo(s*28,0); c.lineTo(s*68,0); c.stroke();
+      }
+      c.restore();
+    }
+    c.restore();
+    glow(c,0,0,W*.65,'#ffc16129');
+    glow(c,W,H,W*.6,'#fff7bc13');
+    c.fillStyle=gradient(c,0,0,0,H,'#071520bf','#081d2400','#06142200','#020a1866');
+    c.fillRect(0,0,W,H);
+  }
+  function resize() {
+    const box=canvas.getBoundingClientRect();
+    W=box.width||390; H=box.height||520; C=W/2;
+    const top=panel.getBoundingClientRect().bottom-box.top;
+    room=max(100,H-top);
+    D=min(W*.225,room*.28);
+    base=top+room*.45;
+    ratio=min(devicePixelRatio || 1,2.5);
+    canvas.width=bg.width=Math.round(W*ratio);
+    canvas.height=bg.height=Math.round(H*ratio);
+    g.setTransform(ratio,0,0,ratio,0,0);
+    paintTray();
+  }
+  new ResizeObserver(resize).observe(canvas);
+  const ready=Promise.resolve().then(resize);
+
+  function drawCube(x,y,size,face,rx,ry,rz,ruby) {
+    const rot=([x,y,z])=>{
+      const b=y*cos(rx)-z*sin(rx), c=y*sin(rx)+z*cos(rx), a=x*cos(ry)+c*sin(ry);
+      return [a*cos(rz)-b*sin(rz),b*cos(rz)+a*sin(rz),c*cos(ry)-x*sin(ry)];
+    };
+    const ids=[[1,0,0],[0,1,0],[0,0,1]],axes=ids.map(rot);
+    const adjacent=[[2,3],[3,1],[1,2]][min(face,7-face)-1];
+    // Preserve one physical arrangement on the die, with opposite faces summing to 7.
+    const values=[face<=3?adjacent[0]:7-adjacent[0],adjacent[1],face];
+    const faces=axes.map((n,i)=>{
+      const s=n[2]<0?-1:1;
+      return { a:axes[(i+1)%3], b:axes[(i+2)%3], x:n[0]*s,y:n[1]*s,z:n[2]*s,
+        value:s===1?values[i]:7-values[i] };
+    }).sort((u,v)=>u.z-v.z);
+    g.save();
+    g.translate(x,y);
+    g.scale(size*.5,size*.5);
+    g.lineJoin='round';
+    for (const f of faces) {
+      const {a,b}=f;
+      g.beginPath();
+      [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([u,v],i)=>{
+        const xx=f.x+a[0]*u+b[0]*v, yy=f.y+a[1]*u+b[1]*v;
+        if (!i) g.moveTo(xx,yy); else g.lineTo(xx,yy);
+      });
+      g.closePath();
+      g.fillStyle=g.strokeStyle=ruby?'#951930':'#a97945';
+      g.lineWidth=.12; g.fill(); g.stroke();
+    }
+    for (const f of faces) {
+      if(f.z<.003) continue;
+      const {a,b,value}=f;
+      g.save();
+      g.transform(a[0],a[1],b[0],b[1],f.x,f.y);
+      g.beginPath(); g.roundRect(-1.04,-1.04,2.08,2.08,.245);
+      g.fillStyle=ruby?gradient(g,-1,-1,.45,1,'#ff997c','#fa3849','#cf1639','#9c102d'):
+        gradient(g,-1,-1,.78,1,'#fffefa','#fff9e4','#ffe8b7','#e5af6d');
+      g.fill();
+      g.strokeStyle=ruby?'#fac8a695':'#fff7cc';g.lineWidth=.035;g.stroke();
+      g.beginPath();g.roundRect(-.99,-.99,1.98,1.98,.224);
+      g.fillStyle=ruby?gradient(g,-1,-1,.45,1,'#ff9779','#ff4444','#e2173c','#bd1637'):
+        gradient(g,-1,-1,.45,1,'#fff','#fffdf4','#fff1cb','#ffdfad');
+      g.fill();
+      g.strokeStyle=ruby?'#fa713577':'#e6ac6c50'; g.lineWidth=.018; g.stroke();
+      for (const j of marks[value]) {
+        const u=(j%3-1)*.567, v=(Math.floor(j/3)-1)*.567;
+        const r=value===1?.252:.18;
+        g.beginPath();g.arc(u,v+.018,r*1.04,0,tau);
+        g.fillStyle=ruby?'#ff8e64':'#ffffff';g.fill();
+        g.beginPath();g.arc(u,v,r,0,tau);
+        g.fillStyle=ruby?gradient(g,u,v-r,u,v+r,'#942133','#ffd7ac','#fff8d4','#ffedaa'):
+          gradient(g,u,v-r,u,v+r,'#130d1d','#252036','#403245','#261c2d');
+        g.fill();
+        g.strokeStyle=ruby?'#9c263c':'#100821';g.lineWidth=.014;g.stroke();
+      }
+      const light=clamp(.9*f.z-.31*f.y-.22*f.x);
+      g.fillStyle='rgba(24,8,18,'+(.44*(1-light))+')';
+      g.beginPath(); g.roundRect(-1.04,-1.04,2.08,2.08,.245); g.fill();
+      g.restore();
+    }
+    g.restore();
+  }
+  function effects(age,lost) {
+    if(age<0||age>730) return;
+    const p=clamp(age/730);
+    g.save();
+    const amount=sin(PI*pow(p,.5));
+    g.globalAlpha=amount*.78;
+    glow(g,C,base,D*2.4,lost?'#f7624f8c':'#ffec738e');
+    for(let i=0;i<28;i++) {
+      const a=tau*noise(i*31+14), r=(.45+.64*noise(i*111))*D*(1.3-(1-p)**4);
+      const s=i%2?-1:1, x=C+s*D*.67+cos(a)*r, y=base+sin(a)*r*.96+64*p*p;
+      star(g,x,y,3+noise(i+323)*7,2+noise(i+15)*5,lost?'#f89b68':i%3?'#ffeda4':'#ffb84d');
+    }
+    g.restore();
+  }
+  function frame(t,r,m) {
+    if(!W) return;
+    const age=m?max(0,t-m.start):Infinity;
+    const pair=m?.pair || r?.rolls?.[0] || [3,5];
+    const minimal=reduced.matches;
+    g.drawImage(bg,0,0,W,H);
+    if(!minimal&&m) effects(age-hit,m.lost);
+    const poses=[];
+    for(let i=0;i<2;i++) {
+      const s=i===0?-1:1, phase=clamp((age-34*i)/(hit-34*i));
+      const k=minimal?0:(1-phase)**1.4, lift=minimal?0:sin(PI*phase);
+      const impact=age-hit;
+      const bounce=!minimal&&impact>0&&impact<450?abs(sin(impact*.025))*exp(-impact/115):0;
+      const y=base + s*.104*D + (.72*k-.77*lift-.315*bounce)*D;
+      const x=C+s*(D*.86+.33*D*k-.075*D*lift);
+      const scale=.92+.155*lift+.058*bounce;
+      g.save(); g.translate(x+2,base+D*(.605+s*.104+.72*k));g.scale(1,.32);
+      g.globalAlpha=.92-.47*lift;
+      glow(g,0,0,D*.92,'#00100fd2'); glow(g,1,0,D*.72,'#081118ce');
+      g.restore();
+      poses.push([x,y,D*scale,pair[i],-.418+tau*k+s*bounce*.13,
+        s*(.36+tau*k*1.38),s*(.225+k*1.64+.12*bounce),i===1]);
+    }
+    for (const pose of poses) drawCube(...pose);
+    if(!minimal&&!m) {
+      for (let i=0;i<12;i++) {
+        const f=sin(.0018*t+i*2.6)**10;
+        const u=C+(noise(i+9)-.5)*W, v=base+(noise(i+62)-.5)*room*.88;
+        if(abs(u-C)<1.55*D&&abs(v-base)<.74*D) continue;
+        g.save();g.globalAlpha=f*.62;
+        star(g,u,v,8,4,'#fff6c1');g.restore();
+      }
+    }
+  }
+  return { ready, frame, hit, duration };
+})();
+
+;
+/* Pilot 2. Sum parity across all 36 ordered 2d6 pairs. */
+(() => {
+  'use strict';
+  const { $, rub, signed, dice, outcome } = LigaKit;
+  const rules = DiceRules, scene = DiceScene;
+  const mult = '×' + (rules.cents / 100).toFixed(2).replace('.',',');
+  const setup = () => {
+    $('frame').setAttribute('aria-label','Два кубика на зелёном столе');
+    $('levelLabel').textContent = 'Сумма';
+    $('rateLabel').textContent = 'Коэф.';
+    $('powerTitle').textContent = 'Выигрышные суммы';
+    $('symbols').hidden = true;
+    $('risk').textContent = 'Шанс 50%';
+    $('marks').setAttribute('aria-label','Чётные суммы');
+  };
+  function summary(state,r) {
+    const sum = r && r.a+r.b;
+    $('level').textContent = r ? sum : '—';
+    $('rate').textContent = mult;
+    $('rollLabel').textContent = !r ? 'Кубики' : r.won ? 'Чётная' : 'Нечётная';
+    $('roll').className = !r ? '' : r.won ? 'shown' : 'danger shown';
+    dice(...(r?.rolls[0] || [3,5]));
+    $('marks').innerHTML = [2,4,6,8,10,12].map(n => {
+      return '<div class="mark ' + (sum === n ? 'chosen' : '') + '"><b>' + n + '</b></div>';
+    }).join('');
+    if (r) outcome(r.won,r.won ? 'Выплата ' + rub(r.payout) : 'Без выплаты',
+      r.a + ' + ' + r.b + ' = ' + sum + '  ·  ' + signed(r.payout-r.stake));
+  }
+  LigaKit.mount({
+    rules, ready:scene.ready, setup, summary, action:'БРОСИТЬ', busy:'БРОСОК…',
+    play:rules.play,
+    motion:(state,type,r) => ({type,lost:!r.won,hit:scene.hit,duration:scene.duration}),
+    frame:scene.frame,
+    history:r => (r.won ? 'Чётная' : 'Нечётная') + ' · ' + (r.a+r.b),
+    instructions:
+      '<p><b>1. Выбери ставку.</b> Нажми «Бросить», чтобы получить следующий бросок двух кубиков.</p>' +
+      '<p><b>2. Сложи значения.</b> При чётной сумме выплата составит ' + mult +
+      ' от ставки. При нечётной сумме выплата равна нулю.</p>' +
+      '<p class="minor">Все 36 пар равновероятны. Ставки и выплаты в демо-рублях.</p>',
+    table:state => '<p>Ставка <b>' + rub(state.stake) + '</b></p>' +
+      '<table><thead><tr><th>Сумма</th><th>Шанс</th><th>Коэф.</th><th>Выплата</th></tr></thead>' +
+      '<tbody><tr class="hot"><td>Чётная</td><td>50%</td><td>' + mult + '</td><td>' + rub(rules.pay(state.stake)) +
+      '</td></tr><tr><td>Нечётная</td><td>50%</td><td>×0</td><td>0 ₽</td></tr></tbody></table>' +
+      '<p class="minor">Выплата включает ставку. Из 36 пар 18 дают чётную сумму. Теоретический RTP до округления до копейки составляет 98%.</p>',
+    startSound() { AudioFX.lower() },
+    hitSound(m) { if (m.lost) AudioFX.lose(); else AudioFX.win() },
+    examples:[
+      {id:'win',label:'Чётная сумма',type:'play',pair:[4,6]},
+      {id:'loss',label:'Нечётная сумма',type:'play',pair:[5,2]}
+    ]
+  });
+})();
+</script>
+</body></html>
