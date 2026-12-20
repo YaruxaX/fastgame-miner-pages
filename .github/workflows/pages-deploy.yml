@@ -136,7 +136,7 @@ jobs:
       - name: Check out the compiled Liga Games Studio showcase
         uses: actions/checkout@v4
         with:
-          ref: 0ee378d80f7e38628f5920b29abe6fc098c34d32
+          ref: 19700f1d64b0132dd1abfb080db456bc85ad0f40
           persist-credentials: false
           path: studio-release
 
@@ -151,12 +151,12 @@ jobs:
           (
             cd studio-release/studio
             sha256sum -c - <<'SHA256'
-          c083413af3daaddc7833b5b00692dfde85609a7e80b1844a5d5de86e48c18e83  index.html
+          038db54781e49e9f6e3a7fdabfbdac03058e5036da5f53f2e84f2fbf9e75f5af  index.html
           41494be2208cc8f9eeda6fb2476802cddbc49f52951938129aff849ecb37c007  tower/index.html
           686ee398802bf0cbaf6103aed65898ec8b9a7ee0cef84b9aad40467acc09c12b  dice/index.html
           41494be2208cc8f9eeda6fb2476802cddbc49f52951938129aff849ecb37c007  tower/versions/1.0.0/index.html
           686ee398802bf0cbaf6103aed65898ec8b9a7ee0cef84b9aad40467acc09c12b  dice/versions/1.0.0/index.html
-          475d0bb4cc12e54ba1aa4d03d1e73e20f87100ff94e89a933009cf2e234931d0  catalog.json
+          d01a5a9d767d664005eba55f3e12e48103e44e2d5550c56dae11a90e330051b6  catalog.json
           SHA256
           )
           mkdir site/studio
