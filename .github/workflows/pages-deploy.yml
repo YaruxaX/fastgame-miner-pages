@@ -24,30 +24,7 @@ jobs:
           persist-credentials: false
           path: release
 
-      - name: Prepare the approved game files
-        if: github.event_name == 'workflow_dispatch'
-        shell: bash
-        env:
-          SOURCE_ARCHIVE_URL: ${{ secrets.MINER_SOURCE_ARCHIVE_URL }}
-        run: |
-          set -euo pipefail
-          test -n "$SOURCE_ARCHIVE_URL"
-
-          staging_dir="$(mktemp -d)"
-          curl --fail --silent --show-error --proto '=https' \
-            --output "$staging_dir/source.zip" "$SOURCE_ARCHIVE_URL"
-          unzip -qq "$staging_dir/source.zip" -d "$staging_dir/source"
-
-          source_roots=("$staging_dir"/source/*/)
-          test "${#source_roots[@]}" -eq 1
-          source_root="${source_roots[0]}"
-
-          mkdir site
-          cp "$source_root/index.html" "$source_root/main.js" "$source_root/styles.css" site/
-          cp -R "$source_root/assets" site/assets
-
-      - name: Preserve and verify the current Miner Strike site
-        if: github.event_name == 'push'
+      - name: Preserve and verify the current Miner Strike site on every deployment
         shell: bash
         run: |
           set -euo pipefail
@@ -136,7 +113,7 @@ jobs:
       - name: Check out the compiled Liga Games Studio showcase
         uses: actions/checkout@v4
         with:
-          ref: 51c8b592b5400416910d8c485cb16ee56f9f742e
+          ref: b2bd8543790250c707e00e61e6f7b22f98afa5b2
           persist-credentials: false
           path: studio-release
 
@@ -151,18 +128,22 @@ jobs:
           (
             cd studio-release/studio
             sha256sum -c - <<'SHA256'
-          7b8737163363d632c6051fb7bdd3659bfb7a800c4cc5cbb3b753f6c12f2c97c8  index.html
+          95ffb35ffae125920fb2b0882d4647c7bd5a31c7b72909404ad5a4b3f630f77f  index.html
           41494be2208cc8f9eeda6fb2476802cddbc49f52951938129aff849ecb37c007  tower/index.html
           686ee398802bf0cbaf6103aed65898ec8b9a7ee0cef84b9aad40467acc09c12b  dice/index.html
           41494be2208cc8f9eeda6fb2476802cddbc49f52951938129aff849ecb37c007  tower/versions/1.0.0/index.html
           686ee398802bf0cbaf6103aed65898ec8b9a7ee0cef84b9aad40467acc09c12b  dice/versions/1.0.0/index.html
-          29e92ed28b35c766e4be0a71823b195c88f7d635ca3e39a0524a34f17bee5665  rodeo/index.html
+          517e152be8be26f2cc34636e5d7407dd929ad2ef697b9a3a9d62691dfdb794dd  rodeo/index.html
+          517e152be8be26f2cc34636e5d7407dd929ad2ef697b9a3a9d62691dfdb794dd  rodeo/versions/0.2.0/index.html
           29e92ed28b35c766e4be0a71823b195c88f7d635ca3e39a0524a34f17bee5665  rodeo/versions/0.1.0/index.html
-          da9115d6c1fa3b84e14ae7bd0d72285df82ea07c8718265495a9c600aa5bb923  catalog.json
+          1b3e065d9742ab14eed904d7f3d2c61725ef7ad06ee202f0b746fe1982660052  catalog.json
           SHA256
           )
           mkdir site/studio
-          cp -R studio-release/studio/{index.html,catalog.json,tower,dice,rodeo} site/studio/
+          cd studio-release/studio
+          for page in index.html catalog.json {tower,dice}/index.html {tower,dice}/versions/1.0.0/index.html rodeo/index.html rodeo/versions/{0.1.0,0.2.0}/index.html; do
+            install -D -m 0644 "$page" "../../site/studio/$page"
+          done
 
       - name: Upload the Pages artifact
         uses: actions/upload-pages-artifact@v4
