@@ -1020,13 +1020,19 @@ const LigaKit = (() => {
         el.append(b);
       });
     }
+    // Only a revealed, still-open step can be collected during its animation.
+    // While awaiting a roll, state.current can still refer to the previous step.
+    function canTake() {
+      return ready && !!state.current &&
+        (!busy || (motion?.takeOnReveal === true && motion.shown === true));
+    }
     function controls() {
       const active = state.current, refill = state.stake > state.balance;
       $('cash').textContent = rub(state.balance);
       $('presets').hidden = !!active;
       document.querySelector('.adjust').hidden = !!active;
       $('take').hidden = $('totals').hidden = !active;
-      $('take').disabled = busy || !active || !ready;
+      $('take').disabled = !canTake();
       $('amount').textContent = rub(state.stake);
       $('amount').className = rub(state.stake).length > 7 ? 'long' : '';
       $('amount').disabled = busy || !!active;
@@ -1086,9 +1092,10 @@ const LigaKit = (() => {
       $('app').dataset.cue = m.lost ? 'break' : r ? 'finish' : 'land';
     }
     async function act(type) {
-      if (!ready || busy || previewing() || $('modal').open) return;
-      if (type === 'take' && !state.current) return;
+      if (!ready || previewing() || $('modal').open) return;
+      if (type === 'take' ? !canTake() : busy) return;
       if (!state.current && state.stake > state.balance) return topup();
+      const preceding = motion;
       busy = true;
       controls();
       $('bet').className = 'wait';
@@ -1099,12 +1106,23 @@ const LigaKit = (() => {
         const before = state;
         state = tx.next;
         save();
-        result = null;
+        result = type === 'take' ? tx.result : null;
         motion = tx.m;
         motion.start = performance.now();
         begin(type);
-        // Never reveal a winning result in the balance before the visual contact.
-        $('cash').textContent = rub(before.balance - (before.current ? 0 : before.stake));
+        if (type === 'take') {
+          // Settlement is synchronous. Keep only the preceding visual timeline,
+          // never its balance or offer. The scene can finish the fall in parallel.
+          motion.previous = preceding;
+          motion.shown = true;
+          reveal(motion,state,result);
+          controls();
+          game.hitSound(motion);
+          buzz([14]);
+        } else {
+          // Don't reveal a roll until the visual contact.
+          $('cash').textContent = rub(before.balance - (before.current ? 0 : before.stake));
+        }
         game.startSound(motion);
       } catch (error) {
         console.error(error);
@@ -2107,7 +2125,7 @@ function amount(c,x,y,w,size,name,hot){
  c.fillStyle=hot?'#fff8ae':'#fff';c.fillText(name,x,y+size*.045,ww-size*.94);c.restore()
 }
 function lettering(c,w,h,g,m,kind,old,pay,less,inset){
- const start=kind==='take'?100:hitAt,t=m-start,x=w*.5
+ const start=kind==='take'?0:hitAt,t=m-start,x=w*.5
  const gold=(kind==='take'||kind==='hit'||kind==='final')&&t>=0
  const miss=kind==='miss'&&t>=0, final=kind==='final',taken=kind==='take'
  const next=kind==='hit'&&m>=1280
@@ -2134,7 +2152,7 @@ function lettering(c,w,h,g,m,kind,old,pay,less,inset){
  c.restore()
  return {q,text,caption,shade}
 }
-function render(c,A,w,h,{type='idle',old=0,ms=0,clock=ms,less=false,clean=false,inset=0,pay}){
+function render(c,A,w,h,{type='idle',old=0,ms=0,clock=ms,less=false,clean=false,inset=0,pay,collectedMs=null}){
  const fieldH=h-inset, g=min(w*.397,fieldH*.251)
  const ground=inset+fieldH*.731
  const next=type==='hit'?sm(ms,1050,1505):0
@@ -2206,8 +2224,11 @@ function render(c,A,w,h,{type='idle',old=0,ms=0,clock=ms,less=false,clean=false,
    if(center.palm)scatter(c,...center.palm,ms-867,g*.35,true)
    if(center.knee)scatter(c,...center.knee,ms-feetDown,g*.54,true)
  }
- if((type==='final'||type==='take')&&!less){
-   const u=(type==='final'?ms-1120:ms-100)/1420
+ // Keep the ball and bodies on the shot timeline, but pin both the amount
+ // and celebration to the actual cashout while the camera is moving.
+ const collected=collectedMs!==null
+ if((type==='final'||type==='take'||collected)&&!less){
+   const u=(type==='final'?ms-1120:(collectedMs??ms)-100)/1420
    if(u>=0&&u<1)for(let i=0;i<75;i++){
     const k=seed(i+80)
     c.save();c.translate((i%2?.02:.98)*w+(i%2?1:-1)*(u*1.48*k)*w,h*(.75-u*(1.7+seed(i+4)*2.5)+4*u*u))
@@ -2216,7 +2237,7 @@ function render(c,A,w,h,{type='idle',old=0,ms=0,clock=ms,less=false,clean=false,
    }
  }
  c.restore()
- const hud=!clean&&lettering(c,w,h,g,ms,type,old,pay,less,inset)
+ const hud=!clean&&lettering(c,w,h,g,collectedMs??ms,collected?'take':type,collected?old+1:old,pay,less,inset)
  return {ball,cross,ground,center,shown,actors:actors.map(o=>[o.n,o.x]),scroll,hud}
 }
 
@@ -2314,6 +2335,15 @@ function frame(t,r,m,stake){
    const from=fresh?-1:previous
    const canHear=!preview||document.getElementById('dir-play')?.getAttribute('aria-label')==='Пауза'
    if(canHear&&enabled){
+    // The confirmation has its own clock. Continue only unplayed sounds
+    // from the shot. Replaying the kick here would suggest another roll.
+    if(m.previous){
+      const offset=m.start-m.previous.start
+      const last=fresh?(prevM===m.previous?previous:offset):offset+from
+      for(const [at,sample] of cues(m.previous.type,m.previous.old)){
+        if(last<at&&offset+ms>=at&&offset+ms-at<180)play(sample)
+      }
+    }
     for(const [at,sample] of cues(type,old))if(from<at&&ms>=at&&ms-at<180&&!(less&&type==='idle')){
       play(sample,sample==='gold'?1+.016*old:sample==='slap'?.97+old%4*.026:1)
     }
@@ -2334,7 +2364,12 @@ function frame(t,r,m,stake){
    if(type==='idle'&&!less&&!lastD&&!prevM)idleSounds(lastIdle,clock)
  }
  lastIdle=clock;lastD=preview;prevM=m
- render(c,A,W,H,{type,old,ms,clock,less,clean,inset,pay:prices(stake)})
+ const shot=m?.previous
+ const completing=shot && t<shot.start+shot.duration
+ const view=completing
+   ? {type:shot.type,old:shot.old,ms:max(0,t-shot.start),collectedMs:ms}
+   : {type,old,ms}
+ render(c,A,W,H,{...view,clock,less,clean,inset,pay:prices(stake)})
  if(leave>0){c.fillStyle='rgba(15,38,44,'+leave+')';c.fillRect(0,0,W,H)}
 }
 window.DvorScene={frame}
@@ -2343,7 +2378,7 @@ window.dvorReady=artReady
 })()
 
 ;
-/* Во дворе · 0.1.4. The kit owns the scout, wallet, storage and transport.
+/* Во дворе · 0.1.5. The kit owns the scout, wallet, storage and transport.
    The same eleven-step model supplies live offers and director previews. */
 (() => {
   'use strict'
@@ -2416,7 +2451,8 @@ window.dvorReady=artReady
     const type = action === 'idle' || action === 'take' ? action : lost ? 'miss' : roof ? 'final' : 'hit'
     return {
       type, old:s.current?.floor || 0, stake:s.stake, lost, roof,
-      hit:type === 'idle' ? 10000 : type === 'take' ? 100 : 560,
+      takeOnReveal:type === 'hit',
+      hit:type === 'idle' ? 10000 : type === 'take' ? 0 : 560,
       duration:{hit:1600, miss:1750, take:1350, final:1900, idle:8500}[type]
     }
   }
@@ -2449,7 +2485,7 @@ window.dvorReady=artReady
     offer:r => ({payout:pay(r.stake,r.floor), next:mult(r.floor+1)}),
     instructions:
       '<p><b>1. Выбери сумму и нажми «Бить».</b> Ставка списывается один раз за серию. Мяч летит в футболиста по центру. Над ним видны коэффициент и сумма за попадание.</p>' +
-      '<p><b>2. Попал — решай.</b> Коэффициент станет золотым, камера перейдёт к следующему игроку. Нажми «Забрать», чтобы получить указанную сумму вместе со ставкой. Или рискни всей выплатой и бей дальше.</p>' +
+      '<p><b>2. Попал — решай.</b> Как только коэффициент станет золотым, можно нажать «Забрать» и получить указанную сумму вместе со ставкой. Чтобы бить дальше, дождись следующего футболиста.</p>' +
       '<p><b>3. Промах завершает серию.</b> Одна пара кубиков определяет каждый удар. При 2–2, 4–4 или 6–6 выплата равна нулю. Остальные пары дают попадание.</p>' +
       '<p><b>11 попаданий подряд</b> дают автоматическую выплату ' + mult(MAX) + '. Следующая серия начинается с первого игрока.</p>' +
       '<p class="minor">Риск промаха каждый раз равен ' + risk + '. Момент нажатия и движения футболистов на шансы не влияют. Только виртуальные рубли.</p>',
