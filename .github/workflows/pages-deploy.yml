@@ -113,7 +113,7 @@ jobs:
       - name: Check out the compiled Liga Games Studio showcase
         uses: actions/checkout@v4
         with:
-          ref: b2bd8543790250c707e00e61e6f7b22f98afa5b2
+          ref: 2741919dc4832bc1dc23e9a12dd32122a4b11510
           persist-credentials: false
           path: studio-release
 
@@ -128,20 +128,21 @@ jobs:
           (
             cd studio-release/studio
             sha256sum -c - <<'SHA256'
-          95ffb35ffae125920fb2b0882d4647c7bd5a31c7b72909404ad5a4b3f630f77f  index.html
+          f912112b022f80789b01850f0d717193162db759a193f0b7631763189af715f5  index.html
           41494be2208cc8f9eeda6fb2476802cddbc49f52951938129aff849ecb37c007  tower/index.html
           686ee398802bf0cbaf6103aed65898ec8b9a7ee0cef84b9aad40467acc09c12b  dice/index.html
           41494be2208cc8f9eeda6fb2476802cddbc49f52951938129aff849ecb37c007  tower/versions/1.0.0/index.html
           686ee398802bf0cbaf6103aed65898ec8b9a7ee0cef84b9aad40467acc09c12b  dice/versions/1.0.0/index.html
-          517e152be8be26f2cc34636e5d7407dd929ad2ef697b9a3a9d62691dfdb794dd  rodeo/index.html
+          7f7f14a898b0e7d1bf13f4bc9468da5b592cb747d4b94469e33d2e1975d5d952  rodeo/index.html
+          7f7f14a898b0e7d1bf13f4bc9468da5b592cb747d4b94469e33d2e1975d5d952  rodeo/versions/0.3.3/index.html
           517e152be8be26f2cc34636e5d7407dd929ad2ef697b9a3a9d62691dfdb794dd  rodeo/versions/0.2.0/index.html
           29e92ed28b35c766e4be0a71823b195c88f7d635ca3e39a0524a34f17bee5665  rodeo/versions/0.1.0/index.html
-          1b3e065d9742ab14eed904d7f3d2c61725ef7ad06ee202f0b746fe1982660052  catalog.json
+          55393d7d758434dd2a578172a99f95cef658f1a6abaf27afa879381f45992ab4  catalog.json
           SHA256
           )
           mkdir site/studio
           cd studio-release/studio
-          for page in index.html catalog.json {tower,dice}/index.html {tower,dice}/versions/1.0.0/index.html rodeo/index.html rodeo/versions/{0.1.0,0.2.0}/index.html; do
+          for page in index.html catalog.json {tower,dice}/index.html {tower,dice}/versions/1.0.0/index.html rodeo/index.html rodeo/versions/{0.1.0,0.2.0,0.3.3}/index.html; do
             install -D -m 0644 "$page" "../../site/studio/$page"
           done
 
