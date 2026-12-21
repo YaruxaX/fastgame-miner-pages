@@ -113,7 +113,7 @@ jobs:
       - name: Check out the compiled Liga Games Studio showcase
         uses: actions/checkout@v4
         with:
-          ref: 502e250b7589fc2a20419c399222eaa5cefb2a10
+          ref: 18c9178568ae333fea46e481d453fdd752f3ba38
           persist-credentials: false
           path: studio-release
 
@@ -128,7 +128,7 @@ jobs:
           (
             cd studio-release/studio
             sha256sum -c - <<'SHA256'
-          fb1b87502ea835c92d0636c2467d296aca91f8243d8020d3b389e6521e173a49  index.html
+          36e22f8817c4777239821ab9b40d2cd9158f937abd6a8bc8214c092d1d18a9bd  index.html
           41494be2208cc8f9eeda6fb2476802cddbc49f52951938129aff849ecb37c007  tower/index.html
           686ee398802bf0cbaf6103aed65898ec8b9a7ee0cef84b9aad40467acc09c12b  dice/index.html
           41494be2208cc8f9eeda6fb2476802cddbc49f52951938129aff849ecb37c007  tower/versions/1.0.0/index.html
@@ -137,16 +137,17 @@ jobs:
           7f7f14a898b0e7d1bf13f4bc9468da5b592cb747d4b94469e33d2e1975d5d952  rodeo/versions/0.3.3/index.html
           517e152be8be26f2cc34636e5d7407dd929ad2ef697b9a3a9d62691dfdb794dd  rodeo/versions/0.2.0/index.html
           29e92ed28b35c766e4be0a71823b195c88f7d635ca3e39a0524a34f17bee5665  rodeo/versions/0.1.0/index.html
-          5d2c2ad6350dca4d0f79cb2cd3ea223382c68380d809da4af875814d5a14ca17  catalog.json
-          c62790c3934014bedfb128f1c40c098a5973ebd7da9bf4ab7425eca3fcfa3d60  dvor/index.html
+          b231f572fd2c6ccafa421fcf87455961580e00c12102adc068a423a44db68239  catalog.json
+          a22d4f05dd5919ae96122eb5a6bf02e972c8434af0ffb8c437b22b0be3669c05  dvor/index.html
           46e6db0cd0e9963fc391519ffbb779a9d614649aecad65efeda868560bcefb9f  dvor/versions/0.1.2/index.html
           a62413b15967f264f08264f00c4d0f80c046fc77eb71069c0ff67809b3a09dc1  dvor/versions/0.1.3/index.html
           c62790c3934014bedfb128f1c40c098a5973ebd7da9bf4ab7425eca3fcfa3d60  dvor/versions/0.1.4/index.html
+          a22d4f05dd5919ae96122eb5a6bf02e972c8434af0ffb8c437b22b0be3669c05  dvor/versions/0.1.5/index.html
           SHA256
           )
           mkdir site/studio
           cd studio-release/studio
-          for page in index.html catalog.json {tower,dice}/index.html {tower,dice}/versions/1.0.0/index.html rodeo/index.html rodeo/versions/{0.1.0,0.2.0,0.3.3}/index.html dvor/index.html dvor/versions/{0.1.2,0.1.3,0.1.4}/index.html; do
+          for page in index.html catalog.json {tower,dice}/index.html {tower,dice}/versions/1.0.0/index.html rodeo/index.html rodeo/versions/{0.1.0,0.2.0,0.3.3}/index.html dvor/index.html dvor/versions/{0.1.2,0.1.3,0.1.4,0.1.5}/index.html; do
             install -D -m 0644 "$page" "../../site/studio/$page"
           done
 
