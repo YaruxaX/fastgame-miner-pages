@@ -342,6 +342,26 @@ body::before{background:linear-gradient(#0c103780,#090c28b8),var(--tomb) center/
 @supports not (height:100dvh){:root{--height:100vh}}
 
 @media(prefers-reduced-motion:no-preference){#portrait.short #bet.busy{font-size:0}}
+/* The prototype message fits between the top and bottom rows of the closed board. */
+#entryOffer[hidden]{display:none}
+#entryOffer{
+ position:absolute;left:5%;top:51.3%;translate:0 -50%;width:90%;height:35%;
+ z-index:5;pointer-events:none;isolation:isolate;container-type:inline-size;
+ display:flex;justify-content:center;align-items:center;flex-direction:column;
+ border:clamp(2px,.75cqw,4px) solid transparent;border-radius:3.8cqw;
+ background:radial-gradient(ellipse at 78% 48%,#25458d 0,#142e6c 38%,#0b1a46 88%) padding-box,
+ linear-gradient(126deg,#fff3a9 0,#ce790e 21%,#fbed9d 37%,#fff6c6 59%,#dc9727 81%,#fff4b0 100%) border-box;
+ box-shadow:0 .35cqw .4cqw #592e00a6,0 1.4cqw 2.3cqw #4321008f,inset 0 0 3.2cqw #0004;
+}
+#entryOffer:before{content:"";position:absolute;inset:1.1cqw;border:1px solid #e8bc616e;border-radius:2.35cqw;z-index:-1}
+#entryOffer .offerRow{position:relative;display:flex;justify-content:center;align-items:center;gap:3.8cqw;width:100%;padding-top:.7cqw}
+#entryOffer .offerRow span{font-size:4.82cqw;font-weight:700;line-height:1.12;letter-spacing:-.025em;color:#fff9ea;white-space:nowrap;text-align:left;text-shadow:0 .3cqw .45cqw #05103a}
+#entryOffer .offerRow span::first-letter{text-transform:uppercase}
+#entryOffer .offerRow strong{position:relative;font-weight:850;font-size:16.25cqw;letter-spacing:-.06em;padding:0 .8cqw 0 4.1cqw;color:#ffde7a;white-space:nowrap;line-height:1.06;
+ background:linear-gradient(#fffce3 3%,#fff1a9 30%,#ffc440 73%,#ffe897);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 .65cqw .55cqw #030c32aa)}
+#entryOffer .offerRow strong::before{content:"";position:absolute;top:0;bottom:0;left:0;width:1px;background:linear-gradient(transparent,#f8c867 35%,#fff4bd 60%,transparent)}
+#entryOffer .offerRow strong::after{content:"";position:absolute;top:50%;left:.5px;width:1.55cqw;aspect-ratio:1;translate:-50% -50%;rotate:45deg;background:#ffdc83;box-shadow:0 0 1.2cqw #ffde83a6}
+#entryOffer small{font-size:3.42cqw;line-height:1.1;letter-spacing:.008em;font-weight:500;color:#dae5ff;margin-top:2.25cqw;text-align:center}
 
 /* Preview keeps the same canvas size and camera as a normal round. */
 #app.dir-mode > .deck,
@@ -1553,6 +1573,9 @@ field.innerHTML='<div id="portrait">'+
   '<div id="board"><img alt="" id="carving" src="'+P.stone+'">'+
   '<div id="boardGrid" role="group" aria-label="Поле четыре на четыре"></div>'+
   '<svg id="lineTrail" viewBox="0 0 400 400" aria-hidden="true"><path id="outerPath" pathLength="1"/><path id="innerPath" pathLength="1"/></svg>'+
+  '<div id="entryOffer" role="note">'+
+  '<div class="offerRow"><span>начните играть <br>и выигрывайте бонус <br>за регистрацию</span> <strong>8к₽</strong></div>'+
+  '<small>Прототип · Бонус не начисляется</small></div>'+
   '<div id="payout" role="status" aria-live="polite"></div></div>'+
   '<section id="controls" class="gold" aria-label="Управление">'+
   '<button id="sound" aria-label="Звук"></button><button id="openMenu">'+icon('menu')+'Меню</button>'+
@@ -1611,6 +1634,8 @@ function audioFocus(){
   else Object.values(audioBank).forEach(a=>a.pause());
  }catch{}
 }
+// Only a round settled in this open view belongs on the board. Keep previous visits in history.
+let sessionRound=null;
 let shown=null,activeThrow=0,example=false,closed=false;
 let tg;
 const keyPrefix='cleo-tg-020:', saved=(key,fb='')=>{try{return localStorage.getItem(keyPrefix+key)??fb}catch{return fb}};
@@ -1775,7 +1800,8 @@ function trace(matches,animate){
  for(const id of ['outerPath','innerPath'])$(id).setAttribute('d',path);
  if(animate&&path&&!reduced())trail.classList.add('drawing');
 }
-function draw(round,animate=false){
+function draw(round,animate=false,rolling=false){
+ $('entryOffer').hidden=Boolean(round||rolling);
  shown=round||null;
  const matches=[];
  grid.classList.toggle('finish',Boolean(round?.face));
@@ -1807,7 +1833,7 @@ function sample(){
 }
 function finishSample(){
  example=false;box.classList.remove('example');showBack(false);
- draw(state.history[0]);refresh();sync();
+ draw(sessionRound);refresh();sync();
 }
 function btn(a,label,major=false){return '<button type="button" class="link'+(major?' major':'')+'" data-do="'+a+'">'+label+'</button>'}
 function stat(label,val){const e=document.createElement('div');e.className='stat';const l=document.createElement('span'),v=document.createElement('strong');l.textContent=label;v.textContent=val;e.append(l,v);return e.outerHTML}
@@ -1824,7 +1850,7 @@ function open(name,index=0){
   title='Демо для взрослых';
   html='<p>Вам уже исполнилось 18 лет?</p><p class="muted">Все средства виртуальные. Их нельзя вывести или обменять на деньги.</p>'+btn('agree','Да, мне есть 18',true)+btn('decline','Нет, выйти');
  }else if(name==='menu'){
-  title='Клеопатра';html=btn('rules','Правила и выплаты')+btn('history','История раундов')+btn('wallet','Демо-баланс')+btn('sound','Звук · '+(sound?'включён':'выключен'))+'<p class="muted">18+ · Только виртуальные средства. Демо 0.2.2</p>';
+  title='Клеопатра';html=btn('rules','Правила и выплаты')+btn('history','История раундов')+btn('wallet','Демо-баланс')+btn('sound','Звук · '+(sound?'включён':'выключен'))+'<p class="muted">18+ · Только виртуальные средства. Демо 0.2.3</p>';
  }else if(name==='amount'){
   title='Сумма ставки'; html='<form id="entry"><label for="amountInput" class="muted">От 1 до 100 000 виртуальных рублей</label><input autocomplete="off" maxlength="6" inputmode="numeric" id="amountInput" value="'+amount+'"><p id="message" role="alert"></p><button class="link major" type="submit">Применить</button></form>';
  }else if(name==='rules'){
@@ -1862,7 +1888,7 @@ async function showSummary(){
 }
 async function sync(){
  if(closed||example||(connected&&(locked||modal.open)))return;
- try{state=await request('state');connected=true;draw(state.history[0]);await showSummary();locked=false;refresh()}catch{disconnected()}
+ try{state=await request('state');connected=true;draw(sessionRound);await showSummary();locked=false;refresh()}catch{disconnected()}
 }
 async function play(){
  if(locked||closed||modal.open)return;
@@ -1871,7 +1897,7 @@ async function play(){
  if(!consent){open('age');return}
  if(state.balance<100*amount){open('wallet');return}
  locked=true;refresh();tap();audioFocus();cue('spin',.40);
- const id=crypto.randomUUID();draw();$('throwTitle').textContent='Бросаем кубики';
+ const id=crypto.randomUUID();draw(null,false,true);$('throwTitle').textContent='Бросаем кубики';
  try{
   const next=await request('play',id),r=next.history[0];
   if(r?.id===id){
@@ -1888,7 +1914,9 @@ async function play(){
     await wait(205);
    }
   }
-  state=next;draw(r,r?.id===id);refresh();
+  state=next;
+  if(r?.id===id)sessionRound=r;
+  draw(sessionRound,r?.id===id);refresh();
   if(state.summary){await wait(reduced()?200:1250);await showSummary()}
   locked=false;refresh();
  }catch{disconnected()}
@@ -1913,7 +1941,7 @@ content.addEventListener('click',async e=>{
  else if(act==='sound'){toggleSound();open('menu')}
  else if(act==='topup'){
   hide();locked=true;refresh();
-  try{state=await request('topup');await showSummary();locked=false;refresh();draw(state.history[0])}catch{disconnected()}
+  try{state=await request('topup');await showSummary();locked=false;refresh();draw(sessionRound)}catch{disconnected()}
  }else{
   if(act==='history'&&view!=='detail')detailsBack=view;
   open(act,Number(b.dataset.n||0))
