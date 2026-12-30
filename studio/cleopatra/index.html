@@ -316,7 +316,42 @@ body::before{background:linear-gradient(#0c103780,#090c28b8),var(--tomb) center/
 #content .mini .hit{box-shadow:0 0 0 2px #ffc743}
 #content p{margin:6px 0 14px}
 #content .bigval{text-align:center;color:#ffdb82;font-weight:800;font-size:30px;margin:14px 0}
-#content .iconseal{width:75px;display:block;margin:0 auto}
+#content .cleoSummary .stat{font-variant-numeric:tabular-nums;padding:6px 0;flex-wrap:wrap}
+#content .cleoSummary .stat strong{margin-left:auto;white-space:nowrap}
+#content .cleoSummary .muted{font-size:13px;line-height:1.3;margin:10px 0 14px}
+#content .freebets{
+ padding:16px 14px 12px;text-align:center;border:1.5px solid transparent;border-radius:18px;
+ background:radial-gradient(ellipse at 35% 0,#264d9a,#122b68 52%,#0d1d49) padding-box,
+ linear-gradient(132deg,#ffec9a,#a76a1e 29%,#fff3ba 57%,#c7842a 82%,#ffe39f) border-box;
+ box-shadow:0 4px 12px #050e314d,inset 0 0 22px #08133680;
+}
+#content .prize{display:flex;justify-content:center;align-items:center;gap:14px;text-align:left;color:#fff8e3;font-size:17px;font-weight:700;line-height:1.1}
+#content .prize img{width:clamp(48px,16vw,68px);height:auto;filter:drop-shadow(0 3px 5px #080f36a1)}
+#content .prize strong{display:block;white-space:nowrap;font-size:clamp(32px,11vw,46px);letter-spacing:-.035em;color:#ffdd80;text-shadow:0 2px 3px #040c34}
+#content .freebets p{font-size:14px;margin:10px auto 13px;line-height:1.3;color:#eef3ff;text-wrap:balance}
+#content .register{
+ display:flex;align-items:center;justify-content:center;min-height:50px;padding:10px 4px;
+ border-radius:13px;border:1px solid #fff1a6;color:#101e50;text-decoration:none;font-size:clamp(16px,4.3vw,18px);font-weight:800;
+ background:linear-gradient(#fff3ac,#ffd360 56%,#efad3d);box-shadow:0 3px 0 #9b5c16,0 5px 9px #020b30a6;touch-action:manipulation;
+}
+#content .register:focus-visible{outline:2px solid #fff;outline-offset:4px}
+#content .register:active{transform:translateY(2px);box-shadow:0 1px 0 #9b5c16}
+#content .freebets small{display:block;margin:12px auto 0;color:#d5e0ff;line-height:1.3;font-size:12px;text-wrap:balance}
+#content .summaryActions{display:flex;gap:8px;margin-top:12px}
+#content .summaryActions .link{flex:1;justify-content:center;min-width:0;text-align:center;line-height:1.2;font-size:14px;padding:8px 4px;margin:0}
+@media(max-height:660px),(max-width:360px){
+ #content .cleoSummary .stat{padding:4px 0;font-size:14px}
+ #content .cleoSummary .muted{font-size:12px;margin:6px 0 9px}
+ #content .freebets{padding:10px 9px 9px}
+ #content .prize img{width:48px}
+ #content .prize{font-size:15px;gap:10px}
+ #content .prize strong{font-size:32px}
+ #content .freebets p{font-size:13px;margin:6px 0 9px}
+ #content .freebets small{margin-top:9px}
+ #content .register{min-height:44px}
+ #content .summaryActions{margin-top:8px}
+ #content .summaryActions .link{min-height:44px;font-size:13px;padding:6px 3px}
+}
 #message{font-size:14px;line-height:1.35;color:#ffc898}
 #modal{max-height:min(86dvh,calc(var(--usable) - 16px));top:var(--t);bottom:var(--b);border-width:2px;overflow-y:auto}
 #modal .icon{border:1px solid #eee5c880;background:#152252}
@@ -1637,6 +1672,9 @@ function audioFocus(){
 // Only a round settled in this open view belongs on the board. Keep previous visits in history.
 let sessionRound=null;
 let shown=null,activeThrow=0,example=false,closed=false;
+// Always use the League's HTTPS page, including in file and local HTTP previews.
+const registrationUrl=new URL('//www.ligastavok.ru/registration',location.href);
+registrationUrl.protocol='https:';
 let tg;
 const keyPrefix='cleo-tg-020:', saved=(key,fb='')=>{try{return localStorage.getItem(keyPrefix+key)??fb}catch{return fb}};
 function save(key,value){try{localStorage.setItem(keyPrefix+key,value)}catch{}}
@@ -1663,6 +1701,11 @@ function telegram(){
  if(bridge){
   const resize=()=>size(bridge.viewportStableHeight,bridge.safeAreaInset,bridge.contentSafeAreaInset);
   tg={close:()=>bridge.close(),showBack:visible=>bridge.BackButton?.[visible?'show':'hide'](),tap:()=>bridge.HapticFeedback?.impactOccurred('light')};
+  if(typeof bridge.openLink==='function')tg.openLink=url=>{
+   if(bridge.isVersionAtLeast&&!bridge.isVersionAtLeast('6.1'))return false;
+   bridge.openLink(url);
+   return true;
+  };
   try{
    bridge.ready();bridge.expand();resize();
    for(const e of ['viewportChanged','safeAreaChanged','contentSafeAreaChanged','activated'])bridge.onEvent(e,resize);
@@ -1684,7 +1727,9 @@ function telegram(){
    if(mobile?.postEvent)mobile.postEvent(eventType,JSON.stringify(eventData));
    else if(desktop?.notify)desktop.notify(JSON.stringify({eventType,eventData}));
    else if(supportedFrame)window.parent.postMessage(JSON.stringify({eventType,eventData}),webOrigin);
-  }catch{}
+   else return false;
+   return true;
+  }catch{return false}
  }
  let safe={},contentSafe={},height;
  function receive(type,data){
@@ -1707,6 +1752,7 @@ function telegram(){
  });
  tg={
   close:()=>send('web_app_close'),
+  openLink:url=>has(6,1)&&send('web_app_open_link',{url}),
   showBack:visible=>has(6,1)&&send('web_app_setup_back_button',{is_visible:visible}),
   tap:()=>has(6,1)&&send('web_app_trigger_haptic_feedback',{type:'impact',impact_style:'light'})
  };
@@ -1837,6 +1883,13 @@ function finishSample(){
 }
 function btn(a,label,major=false){return '<button type="button" class="link'+(major?' major':'')+'" data-do="'+a+'">'+label+'</button>'}
 function stat(label,val){const e=document.createElement('div');e.className='stat';const l=document.createElement('span'),v=document.createElement('strong');l.textContent=label;v.textContent=val;e.append(l,v);return e.outerHTML}
+function summaryOffer(){
+ return '<section class="freebets" aria-label="Акция Лиги Ставок">'+
+  '<div class="prize"><img src="'+P.p0+'" alt=""><div>Фрибеты до <strong>8 000 ₽</strong></div></div>'+
+  '<p>Для новых игроков «Лиги Ставок» после идентификации и выполнения условий акции.</p>'+
+  '<a class="register" data-do="register" href="'+registrationUrl.href+'" target="_blank" rel="noopener noreferrer">Зарегистрироваться</a>'+
+  '<small>18+ · Прототип. В демо фрибеты не начисляются.</small></section>';
+}
 function hide(){view='';modal.close();showBack(false)}
 function back(){
  if(!modal.open){if(example)finishSample();return}
@@ -1850,7 +1903,7 @@ function open(name,index=0){
   title='Демо для взрослых';
   html='<p>Вам уже исполнилось 18 лет?</p><p class="muted">Все средства виртуальные. Их нельзя вывести или обменять на деньги.</p>'+btn('agree','Да, мне есть 18',true)+btn('decline','Нет, выйти');
  }else if(name==='menu'){
-  title='Клеопатра';html=btn('rules','Правила и выплаты')+btn('history','История раундов')+btn('wallet','Демо-баланс')+btn('sound','Звук · '+(sound?'включён':'выключен'))+'<p class="muted">18+ · Только виртуальные средства. Демо 0.2.3</p>';
+  title='Клеопатра';html=btn('rules','Правила и выплаты')+btn('history','История раундов')+btn('wallet','Демо-баланс')+btn('sound','Звук · '+(sound?'включён':'выключен'))+'<p class="muted">18+ · Только виртуальные средства. Демо 0.2.4</p>';
  }else if(name==='amount'){
   title='Сумма ставки'; html='<form id="entry"><label for="amountInput" class="muted">От 1 до 100 000 виртуальных рублей</label><input autocomplete="off" maxlength="6" inputmode="numeric" id="amountInput" value="'+amount+'"><p id="message" role="alert"></p><button class="link major" type="submit">Применить</button></form>';
  }else if(name==='rules'){
@@ -1870,7 +1923,10 @@ function open(name,index=0){
   title='Демо-баланс';html='<div class="bigval">'+money(state.balance)+'</div>'+(amount*100>state.balance?'<p>На эту ставку не хватает виртуальных средств. Уменьшите сумму или восстановите баланс.</p>':'')+'<p class="muted">Эти средства доступны только в демо. Их нельзя вывести. Восстановление не меняет результаты раундов.</p>'+(state.balance<R.start?btn('topup','Восстановить до 100 000 ₽',true):'')+btn('close','Продолжить демо');
  }else if(name==='summary'){
   title='Итоги демо';summaryHere=true;
-  html='<img class="iconseal" src="'+P.p0+'" alt="">'+stat('Сыграно раундов',String(state.rounds))+stat('Результат',signed(state.net))+stat('Демо-баланс',money(state.balance))+'<p class="muted">Результат не учитывает восстановление баланса. Виртуальные средства нельзя вывести.</p>'+btn('close','Продолжить демо',true)+btn('history','История раундов');
+  html='<div class="cleoSummary">'+stat('Сыграно раундов',String(state.rounds))+
+   stat('Результат',signed(state.net))+stat('Демо-баланс',money(state.balance))+
+   '<p class="muted">Восстановления баланса не входят в результат. Демо-средства нельзя вывести.</p>'+
+   summaryOffer()+'<div class="summaryActions">'+btn('close','Продолжить демо')+btn('history','История раундов')+'</div></div>';
  }else if(name==='offline'){
   title='Нет связи с игрой';html='<p>Нажмите «Обновить», чтобы проверить последний раунд и восстановить баланс.</p>'+btn('retry','Обновить',true);
  }else return;
@@ -1932,6 +1988,12 @@ content.addEventListener('submit',e=>{
 content.addEventListener('click',async e=>{
  const b=e.target.closest('[data-do]');if(!b)return;
  const act=b.dataset.do;
+ if(act==='register'){
+  if(view!=='summary'||!modal.open){e.preventDefault();return}
+  // Keep the ordinary HTTPS link if the client lacks a working Telegram bridge.
+  try{if(tg?.openLink?.(registrationUrl.href))e.preventDefault()}catch{}
+  return;
+ }
  if(act==='example')sample();
  else if(act==='agree'){consent=true;save('18','1');hide();await play()}
  else if(act==='decline'){closed=true;sound=false;audioFocus();hide();if(tg)tg.close();else{app.innerHTML='<div class="noPlay"><h2>Демо закрыто</h2><p>Игра доступна только с 18 лет.</p></div>'}}
