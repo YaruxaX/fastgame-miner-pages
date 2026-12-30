@@ -357,6 +357,8 @@ body::before{background:linear-gradient(#0c103780,#090c28b8),var(--tomb) center/
 #modal{max-height:min(86dvh,calc(var(--usable) - 16px));top:var(--t);bottom:var(--b);border-width:2px;overflow-y:auto}
 #modal .icon{border:1px solid #eee5c880;background:#152252}
 #modal .major{color:white}
+#modal.inlineDialog[open]{display:block;z-index:20;inset-inline:0;box-shadow:0 0 0 100vmax #020a14bb}
+#playArea[inert]{pointer-events:none}
 .noPlay{padding:24px;background:#122053ef;text-align:center;border-radius:20px}
 .noPlay button{padding:14px 18px;margin-top:18px;border-radius:12px;background:#244b9c}
 @media(prefers-reduced-motion:reduce){#portrait *,#portrait *::before,#portrait *::after,#modal{animation:none!important;transition:none!important}#portrait #bet.busy{font-size:2.9cqw}#bet.busy:after{content:none}}
@@ -1530,7 +1532,7 @@ const LigaKit = (() => {
 })();
 
 ;
-// Общая модель 0.2.5. Суммы хранятся в копейках. Поля исходов — по V2.
+// Общая модель 0.2.6. Суммы хранятся в копейках. Поля исходов — по V2.
 const CleoRules=(()=>{
   "use strict";
   const rates=Object.freeze([0,0,0,0,48,100,160,300,600,1500,3000,10000,25000,25000,25000,25000,25000]);
@@ -1573,12 +1575,34 @@ const CleoRules=(()=>{
     [5,6,5,5,2,6,1,5,1,3,5,2,4,4,5,3],
     [4,5,5,4,4,1,3,1,4,2,4,4,2,4,3,6]
   ];
-  const fresh=()=>({version:0,balance:start,net:0,series:0,rounds:0,summary:false,history:[]});
-  // An earlier win counter or pending result never completes this new lesson.
+  const fresh=()=>({version:0,balance:start,net:0,series:0,rounds:0,summary:false,offer:null,history:[]});
+  function lessonResult(history){
+    const rows=history.filter(r=>r.scripted===true).slice(0,lesson.length);
+    // An old ledger may already have dropped part of the lesson. Never substitute random rounds.
+    const gain=rows.length===lesson.length?rows.reduce((n,r)=>n+r.payout-r.stake,0):null;
+    return {kind:'lesson',gain};
+  }
   function upgrade(s){
-    if(Number.isInteger(s.series)&&s.series>=0&&s.series<=lesson.length)return s;
+    if(Object.hasOwn(s,'offer'))return s;
     const {version,balance,net,rounds,history}=s;
-    return {...fresh(),version,balance,net,rounds,history};
+    const isLesson=Number.isInteger(s.series)&&s.series>=0&&s.series<=lesson.length;
+    const series=isLesson?s.series:s.wins>=lesson.length?lesson.length:0;
+    // Older releases acknowledged the window before opening it. Reconcile once on import.
+    const summary=series===lesson.length;
+    const offer=!summary?null:isLesson?lessonResult(history):{kind:'classic',rounds,gain:net};
+    return {version,balance,net,series,rounds,summary,offer,history};
+  }
+  function importPrevious(recent,classic){
+    if(!recent)return classic?upgrade(classic):fresh();
+    // 0.2.5 could have copied a snapshot on launch, then 0.2.4 kept playing in a cached tab.
+    // Prefer the longer continuation only if the new lesson never started. Never merge balances.
+    if(classic&&recent.series===0&&classic.rounds>recent.rounds){
+      const last=recent.history[0];
+      const match=last&&classic.history.find(r=>r.number===last.number);
+      if(!last||(match?match.id===last.id:classic.history.at(-1)?.number>recent.rounds))
+        return upgrade(classic);
+    }
+    return upgrade(recent);
   }
   function play(s,id,stake,randomRolls){
     if(s.summary||!Number.isInteger(stake)||stake<1||stake>100000||s.balance<stake*100)throw Error('stake');
@@ -1589,15 +1613,17 @@ const CleoRules=(()=>{
     if(scripted&&delta<=0)throw Error('Invalid lesson board');
     const round={id,number:s.rounds+1,stake:stake*100,payout,rolls,...hit,scripted};
     const series=s.series+Number(scripted);
+    const history=[round,...s.history].slice(0,30);
+    const summary=scripted&&series===lesson.length;
     return {version:s.version+1,balance:s.balance+delta,net:s.net+delta,rounds:round.number,
-      series,summary:scripted&&series===lesson.length,history:[round,...s.history].slice(0,30)};
+      series,summary,offer:summary?lessonResult(history):s.offer,history};
   }
   const ack=s=>({...s,summary:false,version:s.version+1});
   const topup=s=>({...s,balance:Math.max(s.balance,start),version:s.version+1});
-  const publicState=({version,balance,net,rounds,summary,history,series})=>({
-    version,balance,net,rounds,summary,history,guided:series<lesson.length
+  const publicState=({version,balance,net,rounds,summary,offer,history,series})=>({
+    version,balance,net,rounds,summary,offer,history,guided:series<lesson.length
   });
-  return Object.freeze({rates,start,fresh,upgrade,play,topup,ack,result,publicState,lessonLength:lesson.length});
+  return Object.freeze({rates,start,fresh,upgrade,importPrevious,play,topup,ack,result,publicState,lessonLength:lesson.length});
 })();
 globalThis.CleoRules=CleoRules;
 
@@ -1699,9 +1725,9 @@ let shown=null,activeThrow=0,example=false,closed=false;
 const registrationUrl=new URL('//www.ligastavok.ru/registration',location.href);
 registrationUrl.protocol='https:';
 let tg;
-const keyPrefix='cleo-tg-025:', legacyPrefix='cleo-tg-020:';
+const keyPrefix='cleo-tg-026:', previousPrefix='cleo-tg-025:', legacyPrefix='cleo-tg-020:';
 function saved(key,fb=''){
- try{return localStorage.getItem(keyPrefix+key)??localStorage.getItem(legacyPrefix+key)??fb}catch{return fb}
+ try{return localStorage.getItem(keyPrefix+key)??localStorage.getItem(previousPrefix+key)??localStorage.getItem(legacyPrefix+key)??fb}catch{return fb}
 }
 function save(key,value){try{localStorage.setItem(keyPrefix+key,value)}catch{}}
 let guest=saved('guest');
@@ -1710,7 +1736,7 @@ if(!/^[a-f0-9]{64}$/.test(guest)){
 }
 const serving=document.querySelector('meta[name="cleo-api"]')!==null;
 let localState=R.fresh(), state=R.publicState(localState), locked=true, connected=false;
-let amount=Number(saved('amount',100)), sound=saved('sound')==='1', view='', consent=saved('18')==='1', detailsBack='history', summaryHere=false;
+let amount=Number(saved('amount',100)), sound=saved('sound')==='1', view='', consent=saved('18')==='1', detailsBack='history', closingSummary=false;
 if(!Number.isInteger(amount)||amount<1||amount>100000)amount=100;
 // Native Telegram web events keep the pilot self-contained in offline WebViews.
 function telegram(){
@@ -1734,7 +1760,8 @@ function telegram(){
   };
   try{
    bridge.ready();bridge.expand();resize();
-   for(const e of ['viewportChanged','safeAreaChanged','contentSafeAreaChanged','activated'])bridge.onEvent(e,resize);
+   for(const e of ['viewportChanged','safeAreaChanged','contentSafeAreaChanged'])bridge.onEvent(e,resize);
+   bridge.onEvent('activated',()=>{resize();if(!locked)sync()});
    bridge.BackButton?.onClick(back);
    if(bridge.isVersionAtLeast('6.9')){bridge.setHeaderColor('#151d4c');bridge.setBackgroundColor('#151d4c')}
    if(bridge.isVersionAtLeast('7.7'))bridge.disableVerticalSwipes();
@@ -1765,7 +1792,7 @@ function telegram(){
   else if(type==='safe_area_changed')safe=data;
   else if(type==='content_safe_area_changed')contentSafe=data;
   else if(type==='deactivated'){Object.values(audioBank).forEach(a=>a.pause());return}
-  else if(type==='activated'){send('web_app_request_viewport');audioFocus();return}
+  else if(type==='activated'){send('web_app_request_viewport');audioFocus();if(!locked)sync();return}
   else return;
   size(height,safe,contentSafe);
  }
@@ -1790,14 +1817,28 @@ function telegram(){
 }
 function showBack(on){try{tg?.showBack(on)}catch{}}
 function tap(){try{tg?.tap()}catch{}}
-function localRun(action,data){
+function storedState(prefix){
  try{
-  const cached=JSON.parse(saved('state','null'));
-  if(cached&&Number.isSafeInteger(cached.balance)&&cached.balance>=0&&Array.isArray(cached.history)&&cached.history.every(h=>Array.isArray(h.rolls)&&h.rolls.length===16&&h.rolls.every(v=>Number.isInteger(v)&&v>=1&&v<=6))&&Number.isInteger(cached.version)&&cached.version>=localState.version){
-    localState=R.upgrade(cached);
-    if(localState!==cached)save('state',JSON.stringify(localState));
-  }
+  const s=JSON.parse(localStorage.getItem(prefix+'state'));
+  if(s&&Number.isSafeInteger(s.balance)&&s.balance>=0&&Number.isSafeInteger(s.net)&&
+     Number.isSafeInteger(s.rounds)&&s.rounds>=0&&Number.isSafeInteger(s.version)&&s.version>=0&&
+     Array.isArray(s.history)&&s.history.every(h=>Array.isArray(h.rolls)&&h.rolls.length===16&&
+       h.rolls.every(v=>Number.isInteger(v)&&v>=1&&v<=6)))return s;
  }catch{}
+ return null;
+}
+let imported=false;
+function localRun(action,data){
+ const cached=storedState(keyPrefix);
+ if(cached&&cached.version>=localState.version)localState=R.upgrade(cached);
+ else if(!cached&&!imported){
+  const recent=storedState(previousPrefix),classic=storedState(legacyPrefix);
+  if(recent||classic){
+   localState=R.importPrevious(recent,classic);
+   save('state',JSON.stringify(localState));
+  }
+ }
+ imported=true;
  if(action!=='state'&&localState.version===data.version){
   if(action==='play'&&!localState.summary)localState=R.play(localState,data.id,data.stake);
   if(action==='topup'&&!localState.summary)localState=R.topup(localState);
@@ -1824,7 +1865,7 @@ async function request(action,id=crypto.randomUUID()){
  }
 }
 function refresh(){
- const lesson=!example&&(state.guided||state.summary);
+ const lesson=!example&&state.guided;
  $('finePrint').textContent=lesson?'18+ · Демо · Первые 8 ставок всегда выигрывают':'18+ · Демо · Все средства виртуальные';
  $('finePrint').classList.toggle('lesson',lesson);
  $('cash').textContent=money(state.balance);$('demoWallet').classList.toggle('wide',$('cash').textContent.length>11);
@@ -1922,9 +1963,27 @@ function summaryOffer(){
   '<a class="register" data-do="register" href="'+registrationUrl.href+'" target="_blank" rel="noopener noreferrer">Зарегистрироваться</a>'+
   '<small>18+ · Прототип. В демо фрибеты не начисляются.</small></section>';
 }
-function hide(){view='';modal.close();showBack(false)}
+function hide(){
+ view='';
+ if(field.inert){
+  modal.open=false;modal.classList.remove('inlineDialog');field.inert=false;
+ }else modal.close();
+ showBack(false);
+}
+async function closeSummary(){
+ if(closingSummary)return;
+ closingSummary=true;locked=true;refresh();
+ try{
+  // Acknowledge only an explicit dismissal, never a render, click-through or background sync.
+  state=await request('ack');
+  if(!state.summary)hide();
+  locked=false;refresh();
+ }catch{disconnected()}finally{closingSummary=false}
+}
 function back(){
+ if(closingSummary)return;
  if(!modal.open){if(example)finishSample();return}
+ if(view==='summary'&&state.summary)return closeSummary();
  if(view==='detail'){open('history');return}
  if(view==='history'&&detailsBack==='summary'){open('summary');return}
  hide();
@@ -1935,7 +1994,7 @@ function open(name,index=0){
   title='Демо для взрослых';
   html='<p>Вам уже исполнилось 18 лет?</p><p class="muted">Все средства виртуальные. Первые 8 ставок выиграют по сценарию. Они не показывают реальные шансы. С девятой ставки броски случайны.</p>'+btn('agree','Да, мне есть 18',true)+btn('decline','Нет, выйти');
  }else if(name==='menu'){
-  title='Клеопатра';html=btn('rules','Правила и выплаты')+btn('history','История раундов')+btn('wallet','Демо-баланс')+btn('sound','Звук · '+(sound?'включён':'выключен'))+'<p class="muted">18+ · Только виртуальные средства. Демо 0.2.5</p>';
+  title='Клеопатра';html=(state.offer?btn('summary','Итоги демо · Фрибеты до 8 000 ₽',true):'')+btn('rules','Правила и выплаты')+btn('history','История раундов')+btn('wallet','Демо-баланс')+btn('sound','Звук · '+(sound?'включён':'выключен'))+'<p class="muted">18+ · Только виртуальные средства. Демо 0.2.6</p>';
  }else if(name==='amount'){
   title='Сумма ставки'; html='<form id="entry"><label for="amountInput" class="muted">От 1 до 100 000 виртуальных рублей</label><input autocomplete="off" maxlength="6" inputmode="numeric" id="amountInput" value="'+amount+'"><p id="message" role="alert"></p><button class="link major" type="submit">Применить</button></form>';
  }else if(name==='rules'){
@@ -1954,34 +2013,41 @@ function open(name,index=0){
  }else if(name==='wallet'){
   title='Демо-баланс';html='<div class="bigval">'+money(state.balance)+'</div>'+(amount*100>state.balance?'<p>На эту ставку не хватает виртуальных средств. Уменьшите сумму или восстановите баланс.</p>':'')+'<p class="muted">Эти средства доступны только в демо. Их нельзя вывести. Восстановление не меняет результаты раундов.</p>'+(state.balance<R.start?btn('topup','Восстановить до 100 000 ₽',true):'')+btn('close','Продолжить демо');
  }else if(name==='summary'){
-  title='Итоги демо';summaryHere=true;
-  const lesson=state.history.slice(0,R.lessonLength);
-  const gain=lesson.reduce((sum,r)=>sum+r.payout-r.stake,0);
-  html='<div class="cleoSummary">'+stat('Побед в серии',String(lesson.length))+
-   stat('Результат серии',signed(gain))+stat('Демо-баланс',money(state.balance))+
-   '<p class="muted">Все 8 побед заданы заранее. Они не отражают реальные шансы. Далее броски случайны.</p>'+
+  if(!state.offer)return;
+  title='Итоги демо';
+  const result=state.offer,classic=result.kind==='classic';
+  const count=classic?stat('Сыграно раундов',String(Number(result.rounds))):stat('Побед в серии',String(R.lessonLength));
+  const total=Number.isSafeInteger(result.gain)?stat(classic?'Общий результат':'Результат серии',signed(result.gain)):'';
+  const note=classic?'Результаты сохранены из предыдущей версии демо. Все средства виртуальные.':
+   'Все 8 побед заданы заранее. Они не отражают реальные шансы. Далее броски случайны.';
+  html='<div class="cleoSummary">'+count+total+stat('Демо-баланс',money(state.balance))+
+   '<p class="muted">'+note+'</p>'+
    summaryOffer()+'<div class="summaryActions">'+btn('close','Продолжить демо')+btn('history','История раундов')+'</div></div>';
  }else if(name==='offline'){
   title='Нет связи с игрой';html='<p>Нажмите «Обновить», чтобы проверить последний раунд и восстановить баланс.</p>'+btn('retry','Обновить',true);
  }else return;
  $('modalTitle').textContent=title;content.innerHTML=html;
- if(!modal.open)modal.showModal();modal.scrollTop=0;showBack(true);
+ if(!modal.open){
+  try{modal.showModal()}catch{
+   // A WebView can reject the native dialog during a transition. Keep its controls usable.
+   modal.classList.add('inlineDialog');field.inert=true;modal.open=true;
+  }
+ }
+ modal.scrollTop=0;showBack(true);
  if(name==='amount'){$('amountInput').focus();$('amountInput').select()}
  else $('dismiss').focus({preventScroll:true});
 }
 function disconnected(){locked=false;connected=false;refresh();$('throwTitle').textContent='Нет связи';open('offline')}
-async function showSummary(){
- if(!state.summary||summaryHere)return;
- const version=state.version;
- state=await request('ack');
- if(!state.summary&&state.version===version+1)open('summary');
+function showSummary(){
+ if(state.summary&&state.offer&&!document.hidden&&!modal.open&&!closed&&!example)open('summary');
 }
 async function sync(){
  if(closed||example||(connected&&(locked||modal.open)))return;
- try{state=await request('state');connected=true;draw(sessionRound);await showSummary();locked=false;refresh()}catch{disconnected()}
+ try{state=await request('state');connected=true;draw(sessionRound);showSummary();locked=false;refresh()}catch{disconnected()}
 }
 async function play(){
  if(locked||closed||modal.open)return;
+ if(state.summary){showSummary();return}
  if(example){finishSample();return}
  if(!connected){locked=true;refresh();await sync();return}
  if(!consent){open('age');return}
@@ -2007,7 +2073,7 @@ async function play(){
   state=next;
   if(r?.id===id)sessionRound=r;
   draw(sessionRound,r?.id===id);refresh();
-  if(state.summary){if(!reduced())await wait(600);await showSummary()}
+  if(state.summary){if(!reduced())await wait(600);showSummary()}
   locked=false;refresh();
  }catch{disconnected()}
 }
@@ -2033,11 +2099,11 @@ content.addEventListener('click',async e=>{
  else if(act==='decline'){closed=true;sound=false;audioFocus();hide();if(tg)tg.close();else{app.innerHTML='<div class="noPlay"><h2>Демо закрыто</h2><p>Игра доступна только с 18 лет.</p></div>'}}
  else if(act==='exit'){hide();if(tg){tg.close();return}if(document.referrer&&history.length>1){history.back();return}closed=true;sound=false;audioFocus();field.innerHTML='<div class="noPlay"><h2>Демо завершено</h2><button id="again">Вернуться в игру</button></div>';$('again').onclick=()=>location.reload()}
  else if(act==='retry'){hide();await sync()}
- else if(act==='close')back();
+ else if(act==='close')return back();
  else if(act==='sound'){toggleSound();open('menu')}
  else if(act==='topup'){
   hide();locked=true;refresh();
-  try{state=await request('topup');await showSummary();locked=false;refresh();draw(sessionRound)}catch{disconnected()}
+  try{state=await request('topup');showSummary();locked=false;refresh();draw(sessionRound)}catch{disconnected()}
  }else{
   if(act==='history'&&view!=='detail')detailsBack=view;
   open(act,Number(b.dataset.n||0))
@@ -2055,12 +2121,13 @@ $('openMenu').onclick=()=>open('menu');
 $('sound').onclick=toggleSound;
 $('historyButton').onclick=()=>{detailsBack='game';open('history')};
 info.onclick=()=>open('rules');$('bet').onclick=play;
-window.addEventListener('storage',e=>{if(e.key===keyPrefix+'state'&&!locked&&!modal.open)sync()});
+window.addEventListener('storage',e=>{if(e.key===keyPrefix+'state'&&!document.hidden&&!locked&&!modal.open)sync()});
 document.addEventListener('visibilitychange',()=>{
  audioFocus();if(!document.hidden&&!locked&&!modal.open&&$('bet'))sync()
 });
 document.addEventListener('contextmenu',e=>{if(e.target.tagName!=='INPUT')e.preventDefault()});
 for(let i=0;i<7;i++){const img=new Image();img.src=P['p'+i]}
+window.addEventListener('pageshow',e=>{if(e.persisted)sync()});
 window.addEventListener('pagehide',()=>Object.values(audioBank).forEach(a=>a.pause()));
 telegram();draw();refresh();await sync();
 })();
