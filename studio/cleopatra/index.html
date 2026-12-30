@@ -264,8 +264,6 @@ body::before{background:linear-gradient(#0c103780,#090c28b8),var(--tomb) center/
 @keyframes connect{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 #payout{position:absolute;pointer-events:none;z-index:4;top:51%;left:50%;translate:-50% -50%;font-size:10.05cqw;letter-spacing:-.045em;font-weight:850;white-space:nowrap;text-align:center;line-height:1.12;color:#1d5266;text-shadow:0 1px 1px #10323f55;filter:drop-shadow(0 .45cqw .58cqw #4b2f227a) drop-shadow(0 0 1.1cqw #fff3a6);paint-order:stroke fill;-webkit-text-stroke:.36cqw #f9f9e3}
 #payout.prize.long{font-size:7cqw}
-#payout.notice{font-size:4.9cqw;letter-spacing:-.015em;-webkit-text-stroke:0;color:#fff7de;background:#14265eea;border:.42cqw solid #ffe192;border-radius:2.8cqw;padding:2cqw 3.2cqw;font-weight:730;filter:drop-shadow(0 1cqw 2cqw #54260166)}
-#payout.notice.long{font-size:4.25cqw}
 #payout.appear{animation:cashIn .4s .14s both}
 @keyframes cashIn{0%{opacity:0;transform:scale(.78)}70%{opacity:1;transform:scale(1.05)}100%{transform:scale(1)}}
 #portrait #controls{height:var(--pad);margin-top:1cqw}
@@ -299,8 +297,6 @@ body::before{background:linear-gradient(#0c103780,#090c28b8),var(--tomb) center/
 #portrait.short #throws{gap:1.1cqw}
 #portrait.short #payout.prize{font-size:8.35cqw}
 #portrait.short #payout.prize.long{font-size:6.45cqw}
-#portrait.short #payout.notice{font-size:4.2cqw}
-#portrait.short #payout.notice.long{font-size:3.6cqw}
 #portrait.short #amount{gap:.9cqw;font-size:5.2cqw}
 #portrait.example #throwTitle{color:#ffe294}
 #portrait.example #presets{opacity:.65}
@@ -1794,11 +1790,12 @@ function draw(round,animate=false){
  const p=$('payout');p.className='';p.textContent='';
  if(!round){p.removeAttribute('aria-label');return}
  const net=round.payout-round.stake;
- const copy=net>0?'+'+money(round.payout):net===0?'Возврат ставки':round.payout?'Возврат '+money(round.payout):'Без выплаты';
- p.className=(net>0?'prize':'notice')+(animate?' appear':'');
+ p.setAttribute('aria-label','Выплата '+money(round.payout)+'. Чистый результат '+signed(net));
+ if(!round.payout)return;
+ const copy=(net>0?'+':'')+money(round.payout);
+ p.className='prize'+(animate&&net>0?' appear':'');
  p.classList.toggle('long',copy.length>10);
  p.textContent=copy;
- p.setAttribute('aria-label',copy+'. Чистый результат '+signed(net));
  if(animate&&net>0){tap();cue(k>=1500?'jackpot':'win',.48)}
 }
 function sample(){
@@ -1827,14 +1824,14 @@ function open(name,index=0){
   title='Демо для взрослых';
   html='<p>Вам уже исполнилось 18 лет?</p><p class="muted">Все средства виртуальные. Их нельзя вывести или обменять на деньги.</p>'+btn('agree','Да, мне есть 18',true)+btn('decline','Нет, выйти');
  }else if(name==='menu'){
-  title='Клеопатра';html=btn('rules','Правила и выплаты')+btn('history','История раундов')+btn('wallet','Демо-баланс')+btn('sound','Звук · '+(sound?'включён':'выключен'))+'<p class="muted">18+ · Только виртуальные средства. Демо 0.2.1</p>';
+  title='Клеопатра';html=btn('rules','Правила и выплаты')+btn('history','История раундов')+btn('wallet','Демо-баланс')+btn('sound','Звук · '+(sound?'включён':'выключен'))+'<p class="muted">18+ · Только виртуальные средства. Демо 0.2.2</p>';
  }else if(name==='amount'){
   title='Сумма ставки'; html='<form id="entry"><label for="amountInput" class="muted">От 1 до 100 000 виртуальных рублей</label><input autocomplete="off" maxlength="6" inputmode="numeric" id="amountInput" value="'+amount+'"><p id="message" role="alert"></p><button class="link major" type="submit">Применить</button></form>';
  }else if(name==='rules'){
   title='Правила и выплаты';
   html=btn('example','Посмотреть пример раунда',true)+'<p>Выберите ставку и откройте 16 монет. Каждая пара показывает один бросок двух кубиков.</p><p>Для чисел 1–4 нужно от пяти совпадений одного числа. Для 5 и 6 достаточно четырёх.</p><p class="muted">Выплата равна ставке, умноженной на наибольший подходящий коэффициент. При равенстве выбирается больше совпадений, затем большее число.</p>';
   for(let i=4;i<=12;i++)html+=stat(i===4?'4 · только для 5 и 6':i===12?'12 и более':String(i),multiple(R.rates[i]));
-  html+='<p class="muted">При ×0,48 возвращается часть ставки, при ×1 — вся ставка. Без совпадений выплата равна нулю. Броски случайны. Тестовая таблица демо, расчётный RTP 98,00%.</p>'+btn('close','Понятно',true);
+  html+='<p class="muted">При ×0,48 выплата равна 48% ставки, при ×1 — сумме ставки. Без совпадений выплата равна нулю. Броски случайны. Тестовая таблица демо, расчётный RTP 98,00%.</p>'+btn('close','Понятно',true);
  }else if(name==='history'){
   title='История раундов';
   html=state.history.length?'<p class="muted">Последние раунды. Нажмите на раунд, чтобы увидеть все монеты.</p>':'<p>Здесь появятся результаты ваших раундов.</p>';
